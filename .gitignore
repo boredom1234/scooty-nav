@@ -35,6 +35,7 @@ firmware/**/*.map
 # Exported capture archives
 captures.tar
 app/captures.tar
+/captures/
 
 # OS / editor
 .DS_Store

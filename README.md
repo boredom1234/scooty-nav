@@ -45,10 +45,11 @@ uninstall and the notification-access grant is lost.
 3. Pull the records:
 
 ```powershell
-cd app
-adb exec-out run-as io.github.boredom1234.scootynav tar c files/captures > captures.tar
-tar -xf captures.tar
+adb pull /sdcard/Android/data/io.github.boredom1234.scootynav/files/captures captures
 ```
+
+Captures live in app-specific external storage, so `adb pull` works even though release builds are
+not debuggable (`run-as` does not).
 
 Shortcut for the permission, if the settings screen misbehaves:
 

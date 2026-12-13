@@ -53,7 +53,7 @@ class MapsNavModule : Module() {
     }
 
     AsyncFunction("exportCapture") {
-      "adb exec-out run-as ${context.packageName} tar c files/captures > captures.tar"
+      "adb pull ${CaptureRecorder(context).directoryPath()}"
     }
 
     AsyncFunction("startScan") {}

@@ -42,7 +42,7 @@ Google Maps, not the OSM routing provider.
 | --- | --- |
 | Order of work | Phase 0 first, then firmware |
 | Repo layout | Plan §4 layout in place, `tft_test` kept under `firmware/reference/` |
-| Capture export | `adb exec-out run-as <pkg> tar c files/captures` |
+| Capture export | `adb pull` from app-specific external storage; release builds are not debuggable, so `run-as` cannot be used |
 | Fixtures | Structure kept, street and destination text redacted |
 | Capture default | ON in debug, OFF in release |
 | Kotlin API | Full §8 surface from the start, unimplemented parts stubbed |
@@ -55,7 +55,7 @@ Google Maps, not the OSM routing provider.
 
 ## Phase status
 
-- [ ] Phase 0 app built and installed
+- [x] Phase 0 app built and installed
 - [ ] Phase 0 captures analysed, GO/NO-GO recorded
 - [ ] Phase 1 firmware
 - [ ] Phase 2 parser

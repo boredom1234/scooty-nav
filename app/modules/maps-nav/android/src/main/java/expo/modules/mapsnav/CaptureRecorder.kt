@@ -19,7 +19,10 @@ import org.json.JSONObject
 
 class CaptureRecorder(context: Context) {
   private val appContext = context.applicationContext
-  private val capturesDir = File(appContext.filesDir, CAPTURE_DIR_NAME)
+  private val capturesDir = File(
+    appContext.getExternalFilesDir(null) ?: appContext.filesDir,
+    CAPTURE_DIR_NAME
+  )
   private val sequence = AtomicInteger(0)
   private val writer = Executors.newSingleThreadExecutor()
 
@@ -37,6 +40,7 @@ class CaptureRecorder(context: Context) {
 
   fun directoryPath(): String = capturesDir.absolutePath
 
+  @Suppress("DEPRECATION")
   private fun buildRecord(sbn: StatusBarNotification, event: String, index: Int): PendingRecord {
     val notification = sbn.notification
     val images = mutableListOf<Pair<String, Bitmap>>()
@@ -61,6 +65,8 @@ class CaptureRecorder(context: Context) {
       .put("template", extras.getCharSequence(Notification.EXTRA_TEMPLATE)?.toString() ?: JSONObject.NULL)
       .put("extras", describeExtras(extras, index, images))
       .put("icons", describeIcons(notification, index, images))
+      .put("actions", describeActions(notification, index, images))
+      .put("contentViewPresent", notification.contentView != null)
       .put("remoteViews", describeAllRemoteViews(notification))
 
     val fileName = "capture-${System.currentTimeMillis()}-$index.json"
@@ -94,11 +100,42 @@ class CaptureRecorder(context: Context) {
       is Bitmap -> described.put("value", describeBitmap(value, name, index, images))
       is Icon -> described.put("value", describeIcon(value, name, index, images))
       is RemoteViews -> described.put("value", describeRemoteViews(name, value))
+      is android.os.Bundle -> described.put("value", describeExtras(value, index, images))
+      is Iterable<*> -> described.put("value", describeList(value, index, images))
       is Array<*> -> described.put("value", JSONArray(value.map { item -> item?.toString() }))
       is IntArray -> described.put("value", JSONArray(value.toList()))
       is LongArray -> described.put("value", JSONArray(value.toList()))
       is BooleanArray -> described.put("value", JSONArray(value.toList()))
       else -> described.put("value", value.toString())
+    }
+    return described
+  }
+
+  private fun describeList(
+    items: Iterable<*>,
+    index: Int,
+    images: MutableList<Pair<String, Bitmap>>
+  ): JSONArray {
+    val described = JSONArray()
+    items.take(MAX_LIST_ITEMS).forEach { item ->
+      described.put(describeValue("item", item, index, images))
+    }
+    return described
+  }
+
+  private fun describeActions(
+    notification: Notification,
+    index: Int,
+    images: MutableList<Pair<String, Bitmap>>
+  ): JSONArray {
+    val described = JSONArray()
+    notification.actions?.forEachIndexed { position, action ->
+      described.put(
+        JSONObject()
+          .put("index", position)
+          .put("title", action.title?.toString() ?: JSONObject.NULL)
+          .put("icon", action.getIcon()?.let { describeIcon(it, "action-$position", index, images) } ?: JSONObject.NULL)
+      )
     }
     return described
   }
@@ -226,6 +263,7 @@ class CaptureRecorder(context: Context) {
     const val MAX_VIEW_DEPTH = 12
     const val MAX_TEXT_LENGTH = 400
     const val MAX_NAME_LENGTH = 40
+    const val MAX_LIST_ITEMS = 20
     val NON_ALPHANUMERIC = Regex("[^A-Za-z0-9_-]")
   }
 }

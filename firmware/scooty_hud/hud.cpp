@@ -6,7 +6,6 @@
 
 #include <Fonts/FreeSans9pt7b.h>
 #include <Fonts/FreeSansBold12pt7b.h>
-#include <Fonts/FreeSansBold18pt7b.h>
 
 #include "test_glyphs.h"
 
@@ -15,25 +14,25 @@ namespace {
 
 constexpr int16_t kScreenWidth = 128;
 constexpr int16_t kPadding = 6;
+constexpr int16_t kBandWidth = kScreenWidth - 2 * kPadding;
 
-constexpr int16_t kTopY = 0;
-constexpr int16_t kTopHeight = 15;
+constexpr int16_t kTopY = 2;
+constexpr int16_t kTopHeight = 11;
 
 constexpr int16_t kIconX = 16;
-constexpr int16_t kIconY = 18;
+constexpr int16_t kIconY = 16;
 constexpr int16_t kIconPixels = 96;
 
-constexpr int16_t kDistanceY = 117;
-constexpr int16_t kDistanceHeight = 26;
-constexpr int16_t kDistanceMaxWidth = 120;
+constexpr int16_t kDistanceY = 113;
+constexpr int16_t kDistanceHeight = 24;
 
-constexpr int16_t kStreetY = 144;
-constexpr int16_t kStreetHeight = 14;
+constexpr int16_t kStreetY = 140;
+constexpr int16_t kStreetHeight = 12;
 
 constexpr uint32_t kStaleAfterMs = 6000;
-constexpr uint32_t kMarqueeStepMs = 33;
+constexpr uint32_t kMarqueeStepMs = 50;
 constexpr uint32_t kMarqueePauseMs = 1500;
-constexpr uint16_t kMarqueeGap = 40;
+constexpr uint16_t kMarqueeGap = 24;
 
 constexpr uint16_t kCanvas = 0x18C3;
 constexpr uint16_t kInk = 0xF79D;
@@ -124,11 +123,7 @@ bool iconSizePlausible(uint8_t totalChunks, size_t chunkSize) {
 }  // namespace
 
 Hud::Hud(Adafruit_ST7735& display)
-    : display_(display),
-      topCanvas_(kScreenWidth, kTopHeight),
-      iconCanvas_(kIconPixels, kIconPixels),
-      distanceCanvas_(kScreenWidth, kDistanceHeight),
-      streetCanvas_(kScreenWidth, kStreetHeight) {}
+    : display_(display), iconCanvas_(kIconPixels, kIconPixels) {}
 
 void Hud::begin() {
   display_.initR(INITR_BLACKTAB);
@@ -151,19 +146,25 @@ void Hud::markAlive(uint32_t nowMs) {
 }
 
 void Hud::applyNav(const NavFrame& frame) {
-  distanceDirty_ = distanceDirty_ || distanceChanged(frame) || frame.flags != nav_.flags;
+  calibration_ = false;
+  if (distanceChanged(frame) || frame.flags != nav_.flags) {
+    distanceDirty_ = true;
+    distanceMarquee_.width = 0;
+  }
   if (streetChanged(frame)) {
     streetDirty_ = true;
-    marqueeOffset_ = 0;
-    marqueeHolding_ = false;
-    marqueeWidth_ = measureText(streetCanvas_, &FreeSans9pt7b, frame.street).width;
-    marqueeLimit_ = marqueeWidth_ + kMarqueeGap;
-    marqueeNextMs_ = nowMs_ + kMarqueePauseMs;
+    streetMarquee_.width = 0;
   }
   if (frame.iconId != nav_.iconId) iconDirty_ = true;
 
   nav_ = frame;
   hasNav_ = true;
+  Serial.printf(
+      "nav dist='%s' street='%s' icon=%u flags=%u\n",
+      frame.distanceText,
+      frame.street,
+      frame.iconId,
+      frame.flags);
   markAlive(nowMs_);
 }
 
@@ -176,10 +177,12 @@ void Hud::applyTrip(const TripFrame& frame) {
   }
   trip_ = frame;
   topDirty_ = true;
+  topMarquee_.width = 0;
   markAlive(nowMs_);
 }
 
 void Hud::applyClear() {
+  calibration_ = false;
   hasNav_ = false;
   trip_ = TripFrame();
   fullRedraw_ = true;
@@ -232,10 +235,17 @@ void Hud::applyIconChunk(const IconChunkFrame& chunk) {
 void Hud::tick(uint32_t nowMs) {
   nowMs_ = nowMs;
   setScreen(screenFor(nowMs));
-  updateMarquee(nowMs);
+
+  if (screen_ != Screen::Navigating && screen_ != Screen::Rerouting && screen_ != Screen::Arrived) {
+    return;
+  }
+  if (advanceMarquee(topMarquee_, nowMs, kBandWidth)) topDirty_ = true;
+  if (advanceMarquee(distanceMarquee_, nowMs, kBandWidth)) distanceDirty_ = true;
+  if (advanceMarquee(streetMarquee_, nowMs, kBandWidth)) streetDirty_ = true;
 }
 
 void Hud::render() {
+  if (calibration_) return;
   if (fullRedraw_) {
     fullRedraw_ = false;
     drawFullScreen();
@@ -278,37 +288,91 @@ void Hud::drawFullScreen() {
   drawIdleArt();
 }
 
+void Hud::resetMarquee(Marquee& marquee, uint16_t textWidth, uint32_t nowMs) {
+  marquee.width = textWidth;
+  marquee.offset = 0;
+  marquee.holding = false;
+  marquee.nextMs = nowMs + kMarqueePauseMs;
+}
+
+bool Hud::advanceMarquee(Marquee& marquee, uint32_t nowMs, int16_t bandWidth) {
+  if (marquee.width <= bandWidth) {
+    if (marquee.offset == 0) return false;
+    marquee.offset = 0;
+    return true;
+  }
+  if (nowMs < marquee.nextMs) return false;
+
+  if (marquee.holding) {
+    marquee.holding = false;
+    marquee.offset = 0;
+    marquee.nextMs = nowMs + kMarqueePauseMs;
+    return true;
+  }
+
+  marquee.offset++;
+  if (marquee.offset >= marquee.width + kMarqueeGap) {
+    marquee.holding = true;
+    marquee.nextMs = nowMs + kMarqueePauseMs;
+  } else {
+    marquee.nextMs = nowMs + kMarqueeStepMs;
+  }
+  return true;
+}
+
 void Hud::drawTopRow() {
-  if (topCanvas_.getBuffer() == nullptr) return;
+  display_.setTextSize(1);
+  display_.fillRect(0, kTopY, kScreenWidth, kTopHeight, kCanvas);
 
-  topCanvas_.fillScreen(kCanvas);
-
-  if (trip_.remainingMinutes != kUnknownMinutes) {
-    char minutes[12] = {0};
-    snprintf(minutes, sizeof(minutes), "%u min", trip_.remainingMinutes);
-    drawTextAt(
-        topCanvas_,
-        &FreeSans9pt7b,
-        minutes,
-        kPadding,
-        centeredTop(topCanvas_, &FreeSans9pt7b, minutes, kTopHeight),
-        kMuted);
+  char minutes[12] = {0};
+  char eta[10] = {0};
+  const bool hasMinutes = trip_.remainingMinutes != kUnknownMinutes;
+  const bool hasEta = trip_.etaHour != kUnknownClock;
+  if (!hasMinutes && !hasEta) {
+    topDirty_ = false;
+    return;
   }
 
-  if (trip_.etaHour != kUnknownClock) {
-    char eta[10] = {0};
-    snprintf(eta, sizeof(eta), "%02u:%02u", trip_.etaHour, trip_.etaMinute);
-    const TextMetrics metrics = measureText(topCanvas_, &FreeSans9pt7b, eta);
+  if (hasMinutes) snprintf(minutes, sizeof(minutes), "%u min", trip_.remainingMinutes);
+  if (hasEta) snprintf(eta, sizeof(eta), "%02u:%02u", trip_.etaHour, trip_.etaMinute);
+
+  const TextMetrics minutesMetrics = measureText(display_, nullptr, minutes);
+  const TextMetrics etaMetrics = measureText(display_, nullptr, eta);
+  const bool bothFit =
+      hasMinutes && hasEta &&
+      minutesMetrics.width + etaMetrics.width + kPadding * 2 + 12 <= kScreenWidth;
+
+  if (bothFit) {
+    drawTextAt(display_, nullptr, minutes, kPadding, kTopY + centeredTop(display_, nullptr, minutes, kTopHeight), kMuted);
     drawTextAt(
-        topCanvas_,
-        &FreeSans9pt7b,
+        display_,
+        nullptr,
         eta,
-        kScreenWidth - kPadding - static_cast<int16_t>(metrics.width),
-        centeredTop(topCanvas_, &FreeSans9pt7b, eta, kTopHeight),
+        kScreenWidth - kPadding - static_cast<int16_t>(etaMetrics.width),
+        kTopY + centeredTop(display_, nullptr, eta, kTopHeight),
+        kMuted);
+  } else {
+    char combined[28] = {0};
+    if (hasMinutes && hasEta) {
+      snprintf(combined, sizeof(combined), "%s  %s", minutes, eta);
+    } else if (hasMinutes) {
+      snprintf(combined, sizeof(combined), "%s", minutes);
+    } else {
+      snprintf(combined, sizeof(combined), "%s", eta);
+    }
+
+    const TextMetrics metrics = measureText(display_, nullptr, combined);
+    if (topMarquee_.width != metrics.width) resetMarquee(topMarquee_, metrics.width, nowMs_);
+    const int16_t x = kPadding - static_cast<int16_t>(topMarquee_.offset);
+    drawTextAt(
+        display_,
+        nullptr,
+        combined,
+        x,
+        kTopY + centeredTop(display_, nullptr, combined, kTopHeight),
         kMuted);
   }
 
-  display_.drawRGBBitmap(0, kTopY, topCanvas_.getBuffer(), kScreenWidth, kTopHeight);
   topDirty_ = false;
 }
 
@@ -318,8 +382,8 @@ void Hud::drawIdleArt() {
   if (screen_ == Screen::ConnectPhone) {
     display_.drawRoundRect(centerX - 12, 44, 24, 40, 4, kFaint);
     display_.drawFastHLine(centerX - 4, 79, 8, kFaint);
-    drawTextCentered(display_, &FreeSansBold12pt7b, "NO PHONE", 96, 18, kInk);
-    drawTextCentered(display_, &FreeSans9pt7b, "open the app", 116, 14, kMuted);
+    drawTextCentered(display_, &FreeSans9pt7b, "NO PHONE", 96, 16, kInk);
+    drawTextCentered(display_, nullptr, "open the app", 116, 12, kMuted);
     return;
   }
 
@@ -327,15 +391,15 @@ void Hud::drawIdleArt() {
     display_.drawTriangle(centerX, 42, centerX - 16, 72, centerX + 16, 72, kWarning);
     display_.fillRect(centerX - 2, 52, 4, 12, kCanvas);
     display_.fillRect(centerX - 2, 66, 4, 3, kCanvas);
-    drawTextCentered(display_, &FreeSansBold12pt7b, "STALE", 84, 18, kWarning);
-    drawTextCentered(display_, &FreeSans9pt7b, "no updates", 104, 14, kMuted);
+    drawTextCentered(display_, &FreeSans9pt7b, "STALE", 84, 16, kWarning);
+    drawTextCentered(display_, nullptr, "no updates", 104, 12, kMuted);
     return;
   }
 
   display_.drawCircle(centerX, 56, 9, kAccent);
   display_.fillCircle(centerX, 56, 5, kAccent);
-  drawTextCentered(display_, &FreeSansBold12pt7b, "READY", 84, 18, kInk);
-  drawTextCentered(display_, &FreeSans9pt7b, "waiting for maps", 104, 14, kMuted);
+  drawTextCentered(display_, &FreeSans9pt7b, "READY", 84, 16, kInk);
+  drawTextCentered(display_, nullptr, "waiting for maps", 104, 12, kMuted);
 }
 
 void Hud::drawIcon() {
@@ -374,18 +438,15 @@ void Hud::drawPlaceholderArrow(uint16_t color) {
 }
 
 void Hud::drawDistance() {
-  if (distanceCanvas_.getBuffer() == nullptr) return;
-
-  distanceCanvas_.fillScreen(kCanvas);
+  display_.fillRect(0, kDistanceY, kScreenWidth, kDistanceHeight, kCanvas);
   if (screen_ == Screen::Rerouting) {
-    drawTextCentered(distanceCanvas_, &FreeSansBold12pt7b, "REROUTING", 0, kDistanceHeight, kWarning);
+    drawTextCentered(display_, &FreeSans9pt7b, "REROUTING", kDistanceY, kDistanceHeight, kWarning);
   } else if (screen_ == Screen::Arrived) {
-    drawTextCentered(distanceCanvas_, &FreeSansBold12pt7b, "ARRIVED", 0, kDistanceHeight, kAccent);
+    drawTextCentered(display_, &FreeSans9pt7b, "ARRIVED", kDistanceY, kDistanceHeight, kAccent);
   } else {
     renderDistanceValue();
   }
 
-  display_.drawRGBBitmap(0, kDistanceY, distanceCanvas_.getBuffer(), kScreenWidth, kDistanceHeight);
   distanceDirty_ = false;
 }
 
@@ -395,39 +456,39 @@ void Hud::renderDistanceValue() {
   char unit[6] = {0};
   splitDistance(raw, number, sizeof(number), unit, sizeof(unit));
 
-  if (!isNumeric(number)) {
-    drawTextCentered(distanceCanvas_, &FreeSansBold12pt7b, raw, 0, kDistanceHeight, kInk);
+  const bool numeric = isNumeric(number);
+  const TextMetrics rawMetrics = measureText(display_, &FreeSansBold12pt7b, raw);
+  if (distanceMarquee_.width != rawMetrics.width) resetMarquee(distanceMarquee_, rawMetrics.width, nowMs_);
+  const bool scrolls = rawMetrics.width > kBandWidth;
+
+  if (!numeric || scrolls) {
+    const int16_t x = scrolls ? kPadding - static_cast<int16_t>(distanceMarquee_.offset) : kPadding;
+    drawTextAt(
+        display_,
+        &FreeSansBold12pt7b,
+        raw,
+        x,
+        kDistanceY + centeredTop(display_, &FreeSansBold12pt7b, raw, kDistanceHeight),
+        distanceColor());
     return;
   }
 
-  const GFXfont* font = &FreeSansBold18pt7b;
-  TextMetrics numberMetrics = measureText(distanceCanvas_, font, number);
-  TextMetrics unitMetrics =
-      unit[0] != '\0' ? measureText(distanceCanvas_, &FreeSans9pt7b, unit) : TextMetrics{0, 0, 0, 0};
+  const TextMetrics numberMetrics = measureText(display_, &FreeSansBold12pt7b, number);
+  const TextMetrics unitMetrics =
+      unit[0] != '\0' ? measureText(display_, &FreeSans9pt7b, unit) : TextMetrics{0, 0, 0, 0};
   const uint16_t gap = unit[0] != '\0' ? 3 : 0;
-
-  if (numberMetrics.width + gap + unitMetrics.width > kDistanceMaxWidth) {
-    font = &FreeSansBold12pt7b;
-    numberMetrics = measureText(distanceCanvas_, font, number);
-  }
-
   const uint16_t totalWidth = numberMetrics.width + gap + unitMetrics.width;
-  if (totalWidth > kDistanceMaxWidth) {
-    drawTextCentered(distanceCanvas_, &FreeSansBold12pt7b, raw, 0, kDistanceHeight, kInk);
-    return;
-  }
 
-  const uint16_t numberColor = distanceColor();
-  const int16_t numberTop = (kDistanceHeight - static_cast<int16_t>(numberMetrics.height)) / 2;
+  const int16_t numberTop = kDistanceY + (kDistanceHeight - static_cast<int16_t>(numberMetrics.height)) / 2;
   const int16_t startX = (kScreenWidth - static_cast<int16_t>(totalWidth)) / 2;
-  drawTextAt(distanceCanvas_, font, number, startX, numberTop, numberColor);
+  drawTextAt(display_, &FreeSansBold12pt7b, number, startX, numberTop, distanceColor());
 
   if (unit[0] != '\0') {
     const int16_t unitTop =
         numberTop + static_cast<int16_t>(numberMetrics.height) -
         static_cast<int16_t>(unitMetrics.height) - 1;
     drawTextAt(
-        distanceCanvas_,
+        display_,
         &FreeSans9pt7b,
         unit,
         startX + static_cast<int16_t>(numberMetrics.width) + gap,
@@ -437,52 +498,41 @@ void Hud::renderDistanceValue() {
 }
 
 void Hud::drawStreet() {
-  if (streetCanvas_.getBuffer() == nullptr) return;
-
-  streetCanvas_.fillScreen(kCanvas);
+  display_.fillRect(0, kStreetY, kScreenWidth, kStreetHeight, kCanvas);
   if (nav_.street[0] != '\0') {
+    display_.setTextSize(1);
+    const TextMetrics metrics = measureText(display_, nullptr, nav_.street);
+    if (streetMarquee_.width != metrics.width) resetMarquee(streetMarquee_, metrics.width, nowMs_);
+    const bool scrolls = metrics.width > kBandWidth;
+    const int16_t x = scrolls ? kPadding - static_cast<int16_t>(streetMarquee_.offset) : kPadding;
     drawTextAt(
-        streetCanvas_,
-        &FreeSans9pt7b,
+        display_,
+        nullptr,
         nav_.street,
-        kPadding - static_cast<int16_t>(marqueeOffset_),
-        centeredTop(streetCanvas_, &FreeSans9pt7b, nav_.street, kStreetHeight),
+        x,
+        kStreetY + centeredTop(display_, nullptr, nav_.street, kStreetHeight),
         kBody);
   }
 
-  display_.drawRGBBitmap(0, kStreetY, streetCanvas_.getBuffer(), kScreenWidth, kStreetHeight);
   streetDirty_ = false;
 }
 
-void Hud::updateMarquee(uint32_t nowMs) {
-  if (screen_ != Screen::Navigating && screen_ != Screen::Rerouting && screen_ != Screen::Arrived) {
-    return;
-  }
-  if (marqueeWidth_ <= kDistanceMaxWidth) {
-    if (marqueeOffset_ != 0) {
-      marqueeOffset_ = 0;
-      streetDirty_ = true;
-    }
-    return;
-  }
-  if (nowMs < marqueeNextMs_) return;
+void Hud::showCalibration() {
+  calibration_ = true;
+  display_.fillScreen(kCanvas);
+  display_.drawRect(0, 0, kScreenWidth, 160, kAccent);
+  display_.drawRect(1, 1, kScreenWidth - 2, 158, kAccent);
 
-  if (marqueeHolding_) {
-    marqueeHolding_ = false;
-    marqueeOffset_ = 0;
-    marqueeNextMs_ = nowMs + kMarqueePauseMs;
-    streetDirty_ = true;
-    return;
+  for (int16_t y = 32; y < 160; y += 32) {
+    display_.drawFastHLine(0, y, kScreenWidth, kFaint);
+    char label[8] = {0};
+    snprintf(label, sizeof(label), "%d", y);
+    drawTextAt(display_, &FreeSans9pt7b, label, 2, y - 12, kMuted);
   }
 
-  marqueeOffset_++;
-  streetDirty_ = true;
-  if (marqueeOffset_ >= marqueeLimit_) {
-    marqueeHolding_ = true;
-    marqueeNextMs_ = nowMs + kMarqueePauseMs;
-  } else {
-    marqueeNextMs_ = nowMs + kMarqueeStepMs;
-  }
+  drawTextAt(display_, &FreeSans9pt7b, "top 0", 2, 2, kInk);
+  drawTextAt(display_, &FreeSans9pt7b, "128 wide", 36, 60, kInk);
+  drawTextAt(display_, &FreeSans9pt7b, "check bottom", 24, 140, kWarning);
 }
 
 uint16_t Hud::distanceColor() const {

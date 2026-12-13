@@ -7,6 +7,13 @@
 
 namespace scooty {
 
+struct Marquee {
+  uint16_t offset = 0;
+  uint16_t width = 0;
+  uint32_t nextMs = 0;
+  bool holding = false;
+};
+
 class Hud {
  public:
   explicit Hud(Adafruit_ST7735& display);
@@ -20,6 +27,7 @@ class Hud {
   void markAlive(uint32_t nowMs);
   void tick(uint32_t nowMs);
   void render();
+  void showCalibration();
 
  private:
   enum class Screen { ConnectPhone, Ready, Navigating, Rerouting, Arrived, Stale };
@@ -34,16 +42,14 @@ class Hud {
   void renderDistanceValue();
   void drawStreet();
   void drawPlaceholderArrow(uint16_t color);
-  void updateMarquee(uint32_t nowMs);
+  void resetMarquee(Marquee& marquee, uint16_t textWidth, uint32_t nowMs);
+  bool advanceMarquee(Marquee& marquee, uint32_t nowMs, int16_t bandWidth);
   uint16_t distanceColor() const;
   bool distanceChanged(const NavFrame& frame) const;
   bool streetChanged(const NavFrame& frame) const;
 
   Adafruit_ST7735& display_;
-  GFXcanvas16 topCanvas_;
   GFXcanvas16 iconCanvas_;
-  GFXcanvas16 distanceCanvas_;
-  GFXcanvas16 streetCanvas_;
 
   Screen screen_ = Screen::ConnectPhone;
   bool connected_ = false;
@@ -68,11 +74,10 @@ class Hud {
   size_t iconChunkSize_ = 0;
   bool iconComplete_ = false;
 
-  uint16_t marqueeOffset_ = 0;
-  uint16_t marqueeLimit_ = 0;
-  uint16_t marqueeWidth_ = 0;
-  uint32_t marqueeNextMs_ = 0;
-  bool marqueeHolding_ = false;
+  Marquee topMarquee_;
+  Marquee distanceMarquee_;
+  Marquee streetMarquee_;
+  bool calibration_ = false;
 };
 
 }  // namespace scooty

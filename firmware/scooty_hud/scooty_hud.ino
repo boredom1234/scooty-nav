@@ -144,6 +144,9 @@ void runCommand(char* line) {
   } else if (strcmp(command, "C") == 0) {
     hud.applyClear();
     Serial.println("cleared");
+  } else if (strcmp(command, "G") == 0) {
+    hud.showCalibration();
+    Serial.println("calibration grid");
   } else if (strcmp(command, "Q") == 0) {
     hud.linkChanged(false);
     Serial.println("simulated disconnect");
@@ -158,6 +161,7 @@ void printHelp() {
   Serial.println("  X                        simulate reroute");
   Serial.println("  A                        simulate arrival");
   Serial.println("  C                        clear to ready");
+  Serial.println("  G                        calibration grid");
   Serial.println("  Q                        simulate disconnect");
 }
 

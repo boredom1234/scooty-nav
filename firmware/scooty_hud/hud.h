@@ -1,0 +1,78 @@
+#pragma once
+
+#include <Adafruit_GFX.h>
+#include <Adafruit_ST7735.h>
+
+#include "protocol.h"
+
+namespace scooty {
+
+class Hud {
+ public:
+  explicit Hud(Adafruit_ST7735& display);
+
+  void begin();
+  void linkChanged(bool connected);
+  void applyNav(const NavFrame& frame);
+  void applyTrip(const TripFrame& frame);
+  void applyClear();
+  void applyIconChunk(const IconChunkFrame& chunk);
+  void markAlive(uint32_t nowMs);
+  void tick(uint32_t nowMs);
+  void render();
+
+ private:
+  enum class Screen { ConnectPhone, Ready, Navigating, Rerouting, Arrived, Stale };
+
+  Screen screenFor(uint32_t nowMs) const;
+  void setScreen(Screen screen);
+  void drawFullScreen();
+  void drawTopRow();
+  void drawIdleArt();
+  void drawIcon();
+  void drawDistance();
+  void renderDistanceValue();
+  void drawStreet();
+  void drawPlaceholderArrow(uint16_t color);
+  void updateMarquee(uint32_t nowMs);
+  uint16_t distanceColor() const;
+  bool distanceChanged(const NavFrame& frame) const;
+  bool streetChanged(const NavFrame& frame) const;
+
+  Adafruit_ST7735& display_;
+  GFXcanvas16 topCanvas_;
+  GFXcanvas16 iconCanvas_;
+  GFXcanvas16 distanceCanvas_;
+  GFXcanvas16 streetCanvas_;
+
+  Screen screen_ = Screen::ConnectPhone;
+  bool connected_ = false;
+  bool hasNav_ = false;
+  uint32_t lastFrameMs_ = 0;
+  uint32_t nowMs_ = 0;
+
+  bool fullRedraw_ = true;
+  bool iconDirty_ = true;
+  bool distanceDirty_ = true;
+  bool streetDirty_ = true;
+  bool topDirty_ = true;
+
+  NavFrame nav_;
+  TripFrame trip_;
+
+  uint8_t iconBits_[kIconBytes] = {0};
+  uint8_t assemblingIconId_ = 0;
+  uint8_t completeIconId_ = 0;
+  uint8_t expectedChunks_ = 0;
+  uint8_t receivedChunks_ = 0;
+  size_t iconChunkSize_ = 0;
+  bool iconComplete_ = false;
+
+  uint16_t marqueeOffset_ = 0;
+  uint16_t marqueeLimit_ = 0;
+  uint16_t marqueeWidth_ = 0;
+  uint32_t marqueeNextMs_ = 0;
+  bool marqueeHolding_ = false;
+};
+
+}  // namespace scooty

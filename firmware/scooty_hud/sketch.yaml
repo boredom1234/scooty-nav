@@ -1,0 +1,12 @@
+profiles:
+  esp32s3:
+    fqbn: esp32:esp32:esp32s3
+    platforms:
+      - platform: esp32:esp32 (3.3.11)
+    libraries:
+      - Adafruit BusIO (1.17.4)
+      - Adafruit GFX Library (1.12.6)
+      - Adafruit ST7735 and ST7789 Library (1.11.0)
+      - NimBLE-Arduino (2.5.1)
+
+default_profile: esp32s3

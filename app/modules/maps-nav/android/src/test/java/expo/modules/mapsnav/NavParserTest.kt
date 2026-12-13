@@ -73,6 +73,28 @@ class NavParserTest {
     }
   }
 
+  @Test
+  fun `rerouting text sets the rerouting state`() {
+    val snapshot = NavParser.parse(NavInput("Rerouting", "180 m", "Rerouting", null, 0, 0))!!
+
+    assertEquals(NavState.REROUTING, snapshot.state)
+  }
+
+  @Test
+  fun `arrival text sets the arrived state`() {
+    val snapshot = NavParser.parse(NavInput("You have arrived", "0 m", "Destination", null, 0, 0))!!
+
+    assertEquals(NavState.ARRIVED, snapshot.state)
+  }
+
+  @Test
+  fun `a turn instruction stays navigating`() {
+    val fixture = fixtureWithTitle("Turn right")
+    val snapshot = NavParser.parse(inputOf(fixture))!!
+
+    assertEquals(NavState.NAVIGATING, snapshot.state)
+  }
+
   private fun fixtureWithTitle(fragment: String): JSONObject =
     fixtures.first { fixture -> titleOf(fixture).contains(fragment, ignoreCase = true) }
 

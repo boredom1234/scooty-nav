@@ -21,6 +21,8 @@ object NavParser {
   private const val EXTRA_PROGRESS_MAX = "android.progressMax"
   private const val NAVIGATION_CATEGORY = "navigation"
   private const val NAVIGATION_GROUP = "navigation_status_notification_group"
+  private val REROUTING_PATTERN = Regex("\\brerouting\\b", RegexOption.IGNORE_CASE)
+  private val ARRIVED_PATTERN = Regex("^(you have )?arrived\\b", RegexOption.IGNORE_CASE)
 
   fun fromNotification(context: Context, sbn: StatusBarNotification): NavSnapshot? {
     if (!isNavigationNotification(sbn)) return null
@@ -48,7 +50,7 @@ object NavParser {
     if (distanceText == null && street == null && instruction == null) return null
 
     return NavSnapshot(
-      state = NavState.NAVIGATING,
+      state = stateOf(instruction),
       distanceMeters = NavText.distanceMeters(distanceText),
       distanceText = distanceText,
       street = street,
@@ -62,6 +64,13 @@ object NavParser {
   fun isNavigationNotification(sbn: StatusBarNotification): Boolean =
     sbn.notification.category == NAVIGATION_CATEGORY ||
       sbn.groupKey?.contains(NAVIGATION_GROUP) == true
+
+  private fun stateOf(instruction: String?): NavState = when {
+    instruction == null -> NavState.NAVIGATING
+    REROUTING_PATTERN.containsMatchIn(instruction) -> NavState.REROUTING
+    ARRIVED_PATTERN.containsMatchIn(instruction) -> NavState.ARRIVED
+    else -> NavState.NAVIGATING
+  }
 
   private fun remainingMeters(input: NavInput): Int? {
     if (input.progressMax <= 0) return null

@@ -115,8 +115,8 @@ Serial commands, for testing without the phone:
 Service `6c8f0001-7a5b-4c3d-9e21-5b1f0a7d4e10`, characteristic
 `6c8f0002-7a5b-4c3d-9e21-5b1f0a7d4e10`, device name `ScootyHUD`.
 
-Frame types: `NAV_STATE`, `TRIP`, `ICON_CHUNK`, `CLEAR`, `HELLO`, `PING`. The full byte layout and
-golden frames are in [`docs/protocol.md`](docs/protocol.md).
+Frame types: `NAV_STATE`, `TRIP`, `ICON_CHUNK`, `CLEAR`, `HELLO`, `PING`, `SETTINGS`. The full byte
+layout and golden frames are in [`docs/protocol.md`](docs/protocol.md).
 
 ## Diagnostics
 

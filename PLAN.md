@@ -49,6 +49,12 @@ Amended to:
 - FreeSans fonts for distance and street; built-in font for the status and trip strips.
 - Fixed chrome: status strip with state and ETA, rounded icon frame, split distance number/unit.
 
+### A5 - Display orientation
+
+The display can be mounted either way up. A `0x07 SETTINGS` frame carries a flipped flag; the firmware
+applies `setRotation(2)`, stores the flag in NVS, and the phone re-sends it on every reconnect. The
+setting is also stored in the app so both sides always agree.
+
 ## Decisions
 
 | Decision | Choice |

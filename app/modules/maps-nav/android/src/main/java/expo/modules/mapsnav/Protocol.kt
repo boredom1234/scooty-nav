@@ -13,10 +13,12 @@ object Protocol {
   private const val TYPE_CLEAR = 0x04
   private const val TYPE_HELLO = 0x05
   private const val TYPE_PING = 0x06
+  private const val TYPE_SETTINGS = 0x07
 
   private const val FLAG_NAVIGATING = 0x01
   private const val FLAG_REROUTING = 0x02
   private const val FLAG_ARRIVED = 0x04
+  private const val FLAG_FLIPPED = 0x01
 
   private const val UNKNOWN_DISTANCE = 0xFFFFFFFFL
   private const val UNKNOWN_REMAINING = 0xFFFFFFFFL
@@ -86,6 +88,9 @@ object Protocol {
   fun clear(): ByteArray = byteArrayOf(TYPE_CLEAR.toByte())
 
   fun ping(): ByteArray = byteArrayOf(TYPE_PING.toByte())
+
+  fun settings(flipped: Boolean): ByteArray =
+    byteArrayOf(TYPE_SETTINGS.toByte(), (if (flipped) FLAG_FLIPPED else 0).toByte())
 
   fun iconChunkSize(mtu: Int): Int = (mtu - 3 - 4).coerceAtLeast(MIN_CHUNK_BYTES)
 

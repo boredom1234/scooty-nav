@@ -21,6 +21,10 @@ class Prefs(context: Context) {
     get() = prefs.getString(KEY_DEVICE_NAME, null)
     set(value) = prefs.edit().putString(KEY_DEVICE_NAME, value).apply()
 
+  var displayFlipped: Boolean
+    get() = prefs.getBoolean(KEY_DISPLAY_FLIPPED, false)
+    set(value) = prefs.edit().putBoolean(KEY_DISPLAY_FLIPPED, value).apply()
+
   private fun isDebuggable(): Boolean =
     (appContext.applicationInfo.flags and ApplicationInfo.FLAG_DEBUGGABLE) != 0
 
@@ -28,5 +32,6 @@ class Prefs(context: Context) {
     const val KEY_CAPTURE_ENABLED = "captureEnabled"
     const val KEY_DEVICE_ADDRESS = "deviceAddress"
     const val KEY_DEVICE_NAME = "deviceName"
+    const val KEY_DISPLAY_FLIPPED = "displayFlipped"
   }
 }

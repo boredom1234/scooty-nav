@@ -17,6 +17,7 @@ object NavController {
     prefs = Prefs(appContext)
     link = BleLink(appContext, log)
     bridge = NavBridge(link, log)
+    bridge.displayFlipped = prefs.displayFlipped
     link.listener = listener
     ready = true
     log.info(TAG, "controller ready")
@@ -66,6 +67,15 @@ object NavController {
     prefs.deviceName = null
     link.disconnect()
   }
+
+  fun setDisplayFlipped(flipped: Boolean) {
+    if (!ready) return
+    prefs.displayFlipped = flipped
+    bridge.updateDisplayFlipped(flipped)
+    log.info(TAG, "display flipped $flipped")
+  }
+
+  fun displayFlipped(): Boolean = if (ready) prefs.displayFlipped else false
 
   fun logs(): List<Map<String, Any>> = if (ready) log.snapshot() else emptyList()
 

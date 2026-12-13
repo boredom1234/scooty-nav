@@ -41,6 +41,12 @@ class ProtocolTest {
   }
 
   @Test
+  fun `settings frame carries the flip flag`() {
+    assertEquals("07 00", hex(Protocol.settings(false)))
+    assertEquals("07 01", hex(Protocol.settings(true)))
+  }
+
+  @Test
   fun `clear and ping are single byte frames`() {
     assertEquals("04", hex(Protocol.clear()))
     assertEquals("06", hex(Protocol.ping()))

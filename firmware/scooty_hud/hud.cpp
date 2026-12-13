@@ -517,6 +517,13 @@ void Hud::drawStreet() {
   streetDirty_ = false;
 }
 
+void Hud::setFlipped(bool flipped) {
+  if (flipped_ == flipped) return;
+  flipped_ = flipped;
+  display_.setRotation(flipped_ ? 2 : 0);
+  fullRedraw_ = true;
+}
+
 void Hud::showCalibration() {
   calibration_ = true;
   display_.fillScreen(kCanvas);

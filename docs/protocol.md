@@ -1,7 +1,7 @@
-# Scooty Nav BLE Protocol v1.1
+﻿# Scooty Nav BLE Protocol v1.1
 
-Single source of truth for the phone to ESP32 wire format. Supersedes §6 of the build plan by adding
-`HELLO` and `PING` (see `PLAN.md`, amendment A1). Every frame defined in §6 keeps its exact bytes.
+Single source of truth for the phone to ESP32 wire format. Supersedes Â§6 of the build plan by adding
+`HELLO` and `PING` (see `PLAN.md`, amendment A1). Every frame defined in Â§6 keeps its exact bytes.
 
 ## Transport
 
@@ -70,6 +70,15 @@ Sent once per connection, before any other frame.
 
 No payload. Sent every 2 s.
 
+
+### `0x07` SETTINGS
+
+| Field | Type | Notes |
+| --- | --- | --- |
+| flags | u8 | bit0: display flipped 180 degrees |
+
+Sent after `HELLO` and whenever the rider changes the orientation in the app. The ESP32 stores the
+flag and applies it on the next boot.
 ## Rules
 
 - The firmware ignores malformed frames and never crashes.
@@ -101,6 +110,9 @@ HELLO, version 1, name "Pixel"
 
 PING
 06
+
+SETTINGS, display flipped
+07 01
 ```
 
 ## Distance colours

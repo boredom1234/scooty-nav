@@ -28,6 +28,8 @@ class Hud {
   void tick(uint32_t nowMs);
   void render();
   void showCalibration();
+  void setFlipped(bool flipped);
+  bool flipped() const { return flipped_; }
 
  private:
   enum class Screen { ConnectPhone, Ready, Navigating, Rerouting, Arrived, Stale };
@@ -78,6 +80,7 @@ class Hud {
   Marquee distanceMarquee_;
   Marquee streetMarquee_;
   bool calibration_ = false;
+  bool flipped_ = false;
 };
 
 }  // namespace scooty

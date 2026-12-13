@@ -46,6 +46,7 @@ class MapsNavModule : Module() {
         "captureDirectory" to Captures.path(context),
         "bluetoothPermission" to NavController.hasBluetoothPermissions(),
         "bluetoothEnabled" to NavController.isBluetoothEnabled(),
+        "displayFlipped" to NavController.displayFlipped(),
         "linkState" to NavController.linkState(),
         "deviceAddress" to NavController.savedDeviceAddress(),
         "deviceName" to NavController.savedDeviceName()
@@ -112,6 +113,10 @@ class MapsNavModule : Module() {
 
     AsyncFunction("forgetDevice") {
       NavController.forgetDevice()
+    }
+
+    AsyncFunction("setDisplayFlipped") { flipped: Boolean ->
+      NavController.setDisplayFlipped(flipped)
     }
 
     AsyncFunction("sendTestFrame") { kind: String ->

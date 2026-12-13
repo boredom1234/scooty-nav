@@ -2,6 +2,7 @@
 #include <Adafruit_GFX.h>
 #include <Adafruit_ST7735.h>
 #include <NimBLEDevice.h>
+#include <Preferences.h>
 #include <SPI.h>
 
 #include "hud.h"
@@ -31,6 +32,7 @@ Adafruit_ST7735 tft(&SPI, kCsPin, kDcPin, kResetPin);
 scooty::Hud hud(tft);
 scooty::FrameParser parser;
 QueueHandle_t frameQueue = nullptr;
+Preferences settings;
 
 class NavCallbacks : public NimBLECharacteristicCallbacks {
   void onWrite(NimBLECharacteristic* characteristic, NimBLEConnInfo& connInfo) override {
@@ -76,6 +78,13 @@ void applyFrame() {
     case scooty::kFramePing:
       hud.markAlive(millis());
       break;
+    case scooty::kFrameSettings: {
+      const bool flipped = (parser.settingsFlags() & 0x01) != 0;
+      hud.setFlipped(flipped);
+      settings.putBool("flip", flipped);
+      Serial.printf("settings flip=%d\n", flipped ? 1 : 0);
+      break;
+    }
   }
 }
 
@@ -211,7 +220,9 @@ void setup() {
   Serial.begin(115200);
   SPI.begin(kSckPin, -1, kMosiPin, kCsPin);
 
+  settings.begin("scooty", false);
   hud.begin();
+  hud.setFlipped(settings.getBool("flip", false));
   frameQueue = xQueueCreate(kQueueDepth, sizeof(FramePacket));
   startBluetooth();
 

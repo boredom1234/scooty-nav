@@ -47,6 +47,8 @@ The panel is initialised with `INITR_BLACKTAB`.
 ```
 
 - The arrow comes from Google Maps itself, so roundabouts, merges and forks are all covered.
+- The display can be mounted either way up; the **Upside down** switch on the HUD screen flips it and
+  the setting is remembered by both the phone and the display.
 - Anything wider than the screen scrolls instead of being cut off.
 - The display shows `NO PHONE`, `READY`, `REROUTING`, `ARRIVED` and `STALE` as its own states.
 

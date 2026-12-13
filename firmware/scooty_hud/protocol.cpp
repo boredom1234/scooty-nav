@@ -1,4 +1,4 @@
-#include "protocol.h"
+﻿#include "protocol.h"
 
 namespace scooty {
 namespace {
@@ -38,6 +38,8 @@ bool FrameParser::parse(const uint8_t* data, size_t length) {
     case kFramePing:
       type_ = kFramePing;
       return true;
+    case kFrameSettings:
+      return parseSettings(data, length);
     default:
       return false;
   }
@@ -89,6 +91,13 @@ bool FrameParser::parseIconChunk(const uint8_t* data, size_t length) {
   if (icon_.iconId == 0 || icon_.total == 0 || icon_.index >= icon_.total) return false;
 
   type_ = kFrameIconChunk;
+  return true;
+}
+
+bool FrameParser::parseSettings(const uint8_t* data, size_t length) {
+  if (length < 2) return false;
+  settingsFlags_ = data[1];
+  type_ = kFrameSettings;
   return true;
 }
 

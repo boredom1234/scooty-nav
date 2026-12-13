@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { Alert, StyleSheet, Text, View } from 'react-native';
+import { Alert, StyleSheet, Switch, Text, View } from 'react-native';
 import MapsNav, { ScanResult, SetupState } from '../../modules/maps-nav/src/index';
 import { colors, space, type } from '../theme';
 import { Button, Card, Pill, Row } from '../ui';
@@ -74,6 +74,11 @@ export function ConnectCard({ state, refresh }: Props) {
 
   async function connect(address: string) {
     await MapsNav.selectDevice(address);
+    await refresh();
+  }
+
+  async function toggleFlipped(flipped: boolean) {
+    await MapsNav.setDisplayFlipped(flipped);
     await refresh();
   }
 
@@ -168,6 +173,16 @@ export function ConnectCard({ state, refresh }: Props) {
           ) : null}
         </View>
       )}
+
+      <View style={styles.toggleRow}>
+        <Text style={styles.toggleLabel}>Upside down</Text>
+        <Switch
+          value={state.displayFlipped}
+          onValueChange={toggleFlipped}
+          trackColor={{ false: colors.line, true: colors.accent }}
+          thumbColor={colors.ink}
+        />
+      </View>
     </Card>
   );
 }
@@ -208,5 +223,17 @@ const styles = StyleSheet.create({
   },
   list: {
     paddingTop: space.xxs,
+  },
+  toggleRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: space.xs,
+    minHeight: 44,
+  },
+  toggleLabel: {
+    flex: 1,
+    color: colors.ink,
+    ...type.body,
   },
 });

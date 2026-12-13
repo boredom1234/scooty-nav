@@ -1,8 +1,17 @@
 import { useEffect, useState } from 'react';
 import { Pressable, StyleSheet, Switch, Text, View } from 'react-native';
-import MapsNav, { SetupState } from '../../modules/maps-nav/src/index';
-import { colors, fontSize, monospace, radius, space } from '../theme';
+import MapsNav, { SetupState, TestFrameKind } from '../../modules/maps-nav/src/index';
+import { colors, monospace, radius, space, type } from '../theme';
 import { Button, Card } from '../ui';
+
+const TEST_FRAMES: { kind: TestFrameKind; label: string }[] = [
+  { kind: 'straight', label: 'Straight' },
+  { kind: 'left', label: 'Left' },
+  { kind: 'right', label: 'Right' },
+  { kind: 'roundabout', label: 'Roundabout' },
+  { kind: 'reroute', label: 'Reroute' },
+  { kind: 'arrive', label: 'Arrive' },
+];
 
 const MANEUVERS = [
   'Straight',
@@ -21,7 +30,7 @@ const MANEUVERS = [
 type Props = { state: SetupState | null; refresh: () => Promise<void> };
 
 export function DiagnosticsCard({ state, refresh }: Props) {
-  const [commands, setCommands] = useState<{ capture: string; logs: string }>({ capture: '', logs: '' });
+  const [commands, setCommands] = useState({ capture: '', logs: '' });
   const [covered, setCovered] = useState<string[]>([]);
 
   useEffect(() => {
@@ -45,14 +54,27 @@ export function DiagnosticsCard({ state, refresh }: Props) {
 
   return (
     <>
-      <Card title="Diagnostics">
+      <Card title="Test frames">
+        <Text style={styles.body}>
+          Sends a fabricated frame through the same encoder and Bluetooth link the live data uses.
+        </Text>
+        <View style={styles.grid}>
+          {TEST_FRAMES.map((frame) => (
+            <View key={frame.kind} style={styles.gridItem}>
+              <Button label={frame.label} onPress={() => MapsNav.sendTestFrame(frame.kind)} />
+            </View>
+          ))}
+        </View>
+      </Card>
+
+      <Card title="Capture">
         <View style={styles.switchRow}>
           <Text style={styles.switchLabel}>Record Maps notifications</Text>
           <Switch
             value={state?.captureEnabled ?? false}
             onValueChange={toggleCapture}
-            trackColor={{ false: colors.border, true: colors.accent }}
-            thumbColor={colors.text}
+            trackColor={{ false: colors.line, true: colors.accent }}
+            thumbColor={colors.ink}
           />
         </View>
         <Text style={styles.meta}>
@@ -75,6 +97,8 @@ export function DiagnosticsCard({ state, refresh }: Props) {
               <Pressable
                 key={maneuver}
                 onPress={() => toggleManeuver(maneuver)}
+                accessibilityRole="button"
+                accessibilityState={{ selected: isCovered }}
                 style={[styles.chip, isCovered && styles.chipCovered]}
               >
                 <Text style={[styles.chipLabel, isCovered && styles.chipLabelCovered]}>
@@ -84,55 +108,70 @@ export function DiagnosticsCard({ state, refresh }: Props) {
             );
           })}
         </View>
-        <Button label="Reset checklist" onPress={() => setCovered([])} />
       </Card>
     </>
   );
 }
 
 const styles = StyleSheet.create({
+  body: {
+    color: colors.muted,
+    ...type.body,
+  },
+  meta: {
+    color: colors.muted,
+    ...type.meta,
+  },
+  grid: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: space.xs,
+  },
+  gridItem: {
+    width: '47%',
+    flexGrow: 1,
+  },
   switchRow: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    gap: space.md,
+    gap: space.sm,
+    minHeight: 44,
   },
   switchLabel: {
-    color: colors.text,
-    fontSize: fontSize.body,
     flex: 1,
-  },
-  meta: {
-    color: colors.textMuted,
-    fontSize: fontSize.label,
+    color: colors.ink,
+    ...type.body,
   },
   command: {
-    color: colors.textFaint,
+    color: colors.faint,
     fontFamily: monospace,
-    fontSize: fontSize.label,
+    fontSize: 10,
   },
   chips: {
     flexDirection: 'row',
     flexWrap: 'wrap',
-    gap: space.sm,
+    gap: space.xs,
   },
   chip: {
-    borderColor: colors.border,
+    borderColor: colors.lineStrong,
     borderWidth: 1,
     borderRadius: radius.pill,
-    paddingHorizontal: space.md,
+    paddingHorizontal: space.sm,
     paddingVertical: 6,
+    minHeight: 32,
+    justifyContent: 'center',
   },
   chipCovered: {
     borderColor: colors.accent,
-    backgroundColor: colors.accentDim,
+    backgroundColor: colors.accentSoft,
   },
   chipLabel: {
-    color: colors.textMuted,
-    fontSize: fontSize.label,
+    color: colors.muted,
+    ...type.meta,
   },
   chipLabelCovered: {
-    color: colors.accent,
-    fontWeight: '700',
+    color: colors.accentInk,
+    fontWeight: '600',
   },
 });

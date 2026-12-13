@@ -1,43 +1,48 @@
 import { Platform } from 'react-native';
 
 export const colors = {
-  background: '#0A0D10',
-  surface: '#121820',
-  surfaceRaised: '#182029',
-  border: '#243040',
-  text: '#E8EEF5',
-  textMuted: '#8A9AAB',
-  textFaint: '#5A6B7C',
-  accent: '#2ECC71',
-  warning: '#F5A623',
-  danger: '#E74C3C',
-  accentDim: 'rgba(46, 204, 113, 0.14)',
-  warningDim: 'rgba(245, 166, 35, 0.14)',
-  dangerDim: 'rgba(231, 76, 60, 0.14)',
+  canvas: '#1A1A19',
+  surface1: '#232321',
+  surface2: '#2D2D2A',
+  line: '#343430',
+  lineStrong: '#45453F',
+  ink: '#F3F0E8',
+  body: '#D8D4CB',
+  muted: '#A7A49B',
+  faint: '#7E7B73',
+  accent: '#D97757',
+  accentInk: '#F0B7A0',
+  accentSoft: '#35241E',
+  warning: '#D9A15A',
+  danger: '#E2907F',
 };
 
 export const space = {
-  xs: 4,
-  sm: 8,
-  md: 12,
-  lg: 16,
-  xl: 24,
-  xxl: 32,
+  xxs: 4,
+  xs: 8,
+  sm: 12,
+  md: 16,
+  lg: 22,
+  xl: 28,
+  xxl: 36,
 };
 
+export const gutter = 18;
+
 export const radius = {
-  sm: 8,
-  md: 12,
-  lg: 16,
+  sm: 10,
+  md: 16,
+  lg: 22,
   pill: 999,
 };
 
-export const fontSize = {
-  label: 11,
-  small: 13,
-  body: 15,
-  title: 20,
-  display: 34,
+export const type = {
+  hero: { fontSize: 36, lineHeight: 40 },
+  title: { fontSize: 17, lineHeight: 22 },
+  body: { fontSize: 14, lineHeight: 20 },
+  ui: { fontSize: 13, lineHeight: 18 },
+  meta: { fontSize: 11, lineHeight: 16 },
+  micro: { fontSize: 10, lineHeight: 14, letterSpacing: 1 },
 };
 
 export const monospace = Platform.select({ android: 'monospace', default: 'Courier' });

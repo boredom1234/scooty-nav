@@ -83,6 +83,8 @@ object NavController {
 
   fun hasBluetoothPermissions(): Boolean = if (ready) link.hasPermissions() else false
 
+  fun isBluetoothEnabled(): Boolean = if (ready) link.isBluetoothEnabled() else false
+
   private fun ensureConnected() {
     val address = prefs.deviceAddress ?: return
     if (link.state == LinkState.DISCONNECTED) link.connect(address)

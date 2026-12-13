@@ -1,8 +1,8 @@
 import { useEffect, useState } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Alert, Pressable, StyleSheet, Text, View } from 'react-native';
 import MapsNav, { LogEntry, SetupState } from '../../modules/maps-nav/src/index';
 import { DiagnosticsCard } from '../components/DiagnosticsCard';
-import { colors, fontSize, monospace, radius, space } from '../theme';
+import { colors, monospace, radius, space, type } from '../theme';
 import { Button, Card, Screen } from '../ui';
 
 const LEVELS = ['all', 'info', 'warn', 'error'] as const;
@@ -11,7 +11,7 @@ const MAX_ROWS = 80;
 
 type Props = { state: SetupState | null; refresh: () => Promise<void> };
 
-export default function LogsScreen({ state, refresh }: Props) {
+export default function DiagnosticsScreen({ state, refresh }: Props) {
   const [entries, setEntries] = useState<LogEntry[]>([]);
   const [filter, setFilter] = useState<LevelFilter>('all');
 
@@ -34,19 +34,30 @@ export default function LogsScreen({ state, refresh }: Props) {
   const visible =
     filter === 'all' ? entries : entries.filter((entry) => entry.level.toLowerCase() === filter);
 
-  async function clear() {
-    await MapsNav.clearLogs();
-    setEntries([]);
+  function confirmClear() {
+    Alert.alert('Clear the log?', 'This removes every recorded event from this phone.', [
+      { text: 'Cancel', style: 'cancel' },
+      {
+        text: 'Clear',
+        style: 'destructive',
+        onPress: async () => {
+          await MapsNav.clearLogs();
+          setEntries([]);
+        },
+      },
+    ]);
   }
 
   return (
-    <Screen title="Logs" subtitle="What the native side is doing.">
+    <Screen title="Diagnostics" subtitle="Inspect and record what the bridge is doing.">
       <Card title="Events">
         <View style={styles.filters}>
           {LEVELS.map((level) => (
             <Pressable
               key={level}
               onPress={() => setFilter(level)}
+              accessibilityRole="button"
+              accessibilityState={{ selected: filter === level }}
               style={[styles.filter, filter === level && styles.filterActive]}
             >
               <Text style={[styles.filterLabel, filter === level && styles.filterLabelActive]}>
@@ -70,7 +81,7 @@ export default function LogsScreen({ state, refresh }: Props) {
           ))
         )}
 
-        <Button label="Clear" onPress={clear} />
+        <Button label="Clear log" onPress={confirmClear} />
       </Card>
 
       <DiagnosticsCard state={state} refresh={refresh} />
@@ -81,54 +92,57 @@ export default function LogsScreen({ state, refresh }: Props) {
 const styles = StyleSheet.create({
   filters: {
     flexDirection: 'row',
-    gap: space.sm,
+    gap: space.xs,
   },
   filter: {
-    borderColor: colors.border,
+    borderColor: colors.lineStrong,
     borderWidth: 1,
     borderRadius: radius.pill,
-    paddingHorizontal: space.md,
+    paddingHorizontal: space.sm,
     paddingVertical: 5,
+    minHeight: 30,
+    justifyContent: 'center',
   },
   filterActive: {
     borderColor: colors.accent,
-    backgroundColor: colors.accentDim,
+    backgroundColor: colors.accentSoft,
   },
   filterLabel: {
-    color: colors.textMuted,
-    fontSize: fontSize.label,
+    color: colors.muted,
+    ...type.micro,
+    fontWeight: '600',
     textTransform: 'uppercase',
-    fontWeight: '700',
   },
   filterLabelActive: {
-    color: colors.accent,
+    color: colors.accentInk,
   },
   empty: {
-    color: colors.textMuted,
-    fontSize: fontSize.small,
+    color: colors.muted,
+    ...type.body,
   },
   logRow: {
     flexDirection: 'row',
-    gap: space.sm,
+    gap: space.xs,
     alignItems: 'flex-start',
   },
   level: {
     fontFamily: monospace,
-    fontSize: fontSize.label,
+    fontSize: 10,
     fontWeight: '700',
     width: 12,
+    lineHeight: 16,
   },
-  levelINFO: { color: colors.textMuted },
+  levelINFO: { color: colors.muted },
   levelWARN: { color: colors.warning },
   levelERROR: { color: colors.danger },
   message: {
     flex: 1,
-    color: colors.text,
+    color: colors.body,
     fontFamily: monospace,
-    fontSize: fontSize.label,
-    lineHeight: 17,
+    fontSize: 10,
+    lineHeight: 16,
   },
   tag: {
-    color: colors.textFaint,
+    color: colors.faint,
   },
 });

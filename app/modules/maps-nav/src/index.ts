@@ -10,6 +10,7 @@ export type SetupState = {
   lastCaptureAt: number | null;
   captureDirectory: string;
   bluetoothPermission: boolean;
+  bluetoothEnabled: boolean;
   linkState: LinkState;
   deviceAddress: string | null;
   deviceName: string | null;
@@ -55,6 +56,7 @@ type MapsNavApi = {
   openAppInfo(): Promise<void>;
   requestBatteryExemption(): Promise<void>;
   requestBluetoothPermissions(): Promise<boolean>;
+  openBluetoothSettings(): Promise<void>;
   setCapture(enabled: boolean): Promise<void>;
   exportCapture(): Promise<string>;
   exportLogs(): Promise<string>;

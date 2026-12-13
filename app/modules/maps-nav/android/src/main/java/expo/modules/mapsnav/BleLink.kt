@@ -59,6 +59,7 @@ class BleLink(context: Context, private val log: NavLog) {
     private set
 
   fun startScan() {
+    if (state == LinkState.CONNECTED) return
     val adapter = adapter ?: return fail("Bluetooth is not available")
     if (!hasPermissions()) return fail("Bluetooth permissions are not granted")
     if (!adapter.isEnabled) return fail("Bluetooth is turned off")
@@ -132,6 +133,8 @@ class BleLink(context: Context, private val log: NavLog) {
     val connect = appContext.checkSelfPermission(Manifest.permission.BLUETOOTH_CONNECT)
     return scan == PackageManager.PERMISSION_GRANTED && connect == PackageManager.PERMISSION_GRANTED
   }
+
+  fun isBluetoothEnabled(): Boolean = adapter?.isEnabled == true
 
   private fun pump() {
     val frame = synchronized(lock) {

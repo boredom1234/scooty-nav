@@ -45,6 +45,7 @@ class MapsNavModule : Module() {
         "lastCaptureAt" to Captures.lastCaptureAt(context),
         "captureDirectory" to Captures.path(context),
         "bluetoothPermission" to NavController.hasBluetoothPermissions(),
+        "bluetoothEnabled" to NavController.isBluetoothEnabled(),
         "linkState" to NavController.linkState(),
         "deviceAddress" to NavController.savedDeviceAddress(),
         "deviceName" to NavController.savedDeviceName()
@@ -71,6 +72,10 @@ class MapsNavModule : Module() {
 
     AsyncFunction("requestBluetoothPermissions") {
       requestBluetoothPermissions()
+    }
+
+    AsyncFunction("openBluetoothSettings") {
+      launchIntent(Intent(Settings.ACTION_BLUETOOTH_SETTINGS))
     }
 
     AsyncFunction("setCapture") { enabled: Boolean ->

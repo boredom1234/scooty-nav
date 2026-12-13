@@ -1,27 +1,28 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Pressable, StatusBar as NativeStatusBar, StyleSheet, Text, View } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
-import MapsNav, { SetupState } from './modules/maps-nav/src/index';
+import MapsNav, { NavSnapshotEvent, SetupState } from './modules/maps-nav/src/index';
 import DeviceScreen from './src/screens/DeviceScreen';
-import LogsScreen from './src/screens/LogsScreen';
+import DiagnosticsScreen from './src/screens/DiagnosticsScreen';
 import SetupScreen from './src/screens/SetupScreen';
 import StatusScreen from './src/screens/StatusScreen';
-import { colors, fontSize, radius, space } from './src/theme';
+import { colors, radius, space, type } from './src/theme';
 
 const TABS = [
-  { key: 'setup', label: 'Setup' },
-  { key: 'device', label: 'Device' },
   { key: 'status', label: 'Status' },
-  { key: 'logs', label: 'Logs' },
+  { key: 'device', label: 'Device' },
+  { key: 'setup', label: 'Setup' },
+  { key: 'diagnostics', label: 'Diagnostics' },
 ] as const;
 
-type TabKey = (typeof TABS)[number]['key'];
+export type TabKey = (typeof TABS)[number]['key'];
 
 const REFRESH_INTERVAL_MS = 2000;
 
 export default function App() {
-  const [tab, setTab] = useState<TabKey>('setup');
+  const [tab, setTab] = useState<TabKey>('status');
   const [state, setState] = useState<SetupState | null>(null);
+  const [snapshot, setSnapshot] = useState<NavSnapshotEvent | null>(null);
 
   const refresh = useCallback(async () => {
     try {
@@ -37,16 +38,21 @@ export default function App() {
     return () => clearInterval(timer);
   }, [refresh]);
 
+  useEffect(() => {
+    const subscription = MapsNav.addListener('onNavState', setSnapshot);
+    return () => subscription.remove();
+  }, []);
+
   return (
     <View style={styles.root}>
       <View style={styles.statusBarSpacer} />
       <StatusBar style="light" />
 
       <View style={styles.content}>
-        {tab === 'setup' && <SetupScreen state={state} />}
+        {tab === 'status' && <StatusScreen state={state} snapshot={snapshot} onNavigate={setTab} />}
         {tab === 'device' && <DeviceScreen state={state} refresh={refresh} />}
-        {tab === 'status' && <StatusScreen state={state} />}
-        {tab === 'logs' && <LogsScreen state={state} refresh={refresh} />}
+        {tab === 'setup' && <SetupScreen state={state} />}
+        {tab === 'diagnostics' && <DiagnosticsScreen state={state} refresh={refresh} />}
       </View>
 
       <View style={styles.tabs}>
@@ -73,31 +79,32 @@ export default function App() {
 const styles = StyleSheet.create({
   root: {
     flex: 1,
-    backgroundColor: colors.background,
+    backgroundColor: colors.canvas,
   },
   content: {
     flex: 1,
   },
   statusBarSpacer: {
     height: NativeStatusBar.currentHeight ?? 0,
-    backgroundColor: colors.background,
+    backgroundColor: colors.canvas,
   },
   tabs: {
     flexDirection: 'row',
-    borderTopColor: colors.border,
+    borderTopColor: colors.line,
     borderTopWidth: 1,
-    backgroundColor: colors.surface,
-    paddingTop: space.sm,
+    backgroundColor: colors.canvas,
+    paddingTop: space.xs,
   },
   tab: {
     flex: 1,
     alignItems: 'center',
-    paddingBottom: space.md,
+    paddingBottom: space.sm,
     gap: 6,
+    minHeight: 48,
   },
   indicator: {
-    width: 16,
-    height: 3,
+    width: 14,
+    height: 2,
     borderRadius: radius.pill,
     backgroundColor: 'transparent',
   },
@@ -105,12 +112,11 @@ const styles = StyleSheet.create({
     backgroundColor: colors.accent,
   },
   tabLabel: {
-    color: colors.textFaint,
-    fontSize: fontSize.label,
-    fontWeight: '700',
-    letterSpacing: 0.4,
+    color: colors.faint,
+    ...type.micro,
+    fontWeight: '600',
   },
   tabLabelActive: {
-    color: colors.text,
+    color: colors.ink,
   },
 });

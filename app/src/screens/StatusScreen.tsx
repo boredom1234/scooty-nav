@@ -1,70 +1,89 @@
-import { useEffect, useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
-import MapsNav, { NavSnapshotEvent, SetupState, TestFrameKind } from '../../modules/maps-nav/src/index';
-import { colors, fontSize, monospace, radius, space } from '../theme';
-import { Button, Card, Pill, Screen } from '../ui';
+import { NavSnapshotEvent, SetupState } from '../../modules/maps-nav/src/index';
+import { colors, space, type } from '../theme';
+import { Card, Pill, Screen, StateView } from '../ui';
 
-const TEST_FRAMES: { kind: TestFrameKind; label: string }[] = [
-  { kind: 'straight', label: 'Straight' },
-  { kind: 'left', label: 'Left' },
-  { kind: 'right', label: 'Right' },
-  { kind: 'roundabout', label: 'Roundabout' },
-  { kind: 'reroute', label: 'Reroute' },
-  { kind: 'arrive', label: 'Arrive' },
-];
+type Props = {
+  state: SetupState | null;
+  snapshot: NavSnapshotEvent | null;
+  onNavigate: (tab: 'setup' | 'device') => void;
+};
 
-type Props = { state: SetupState | null };
+const STATE_TONES: Record<NavSnapshotEvent['state'], 'good' | 'warn' | 'neutral'> = {
+  navigating: 'good',
+  rerouting: 'warn',
+  arrived: 'good',
+  idle: 'neutral',
+};
 
-export default function StatusScreen({ state }: Props) {
-  const [snapshot, setSnapshot] = useState<NavSnapshotEvent | null>(null);
+export default function StatusScreen({ state, snapshot, onNavigate }: Props) {
+  if (!state) {
+    return (
+      <Screen title="Status">
+        <StateView glyph="·" title="Checking permissions" body="One moment." />
+      </Screen>
+    );
+  }
 
-  useEffect(() => {
-    const subscription = MapsNav.addListener('onNavState', setSnapshot);
-    return () => subscription.remove();
-  }, []);
+  if (!state.notificationAccess) {
+    return (
+      <Screen title="Status">
+        <StateView
+          glyph="!"
+          title="Setup needed"
+          body="The app cannot read Google Maps yet. Grant notification access to continue."
+          action={{ label: 'Open Setup', onPress: () => onNavigate('setup') }}
+        />
+      </Screen>
+    );
+  }
 
-  const connected = state?.linkState === 'connected';
-  const eta = snapshot?.etaHour != null && snapshot?.etaMinute != null
-    ? `${pad(snapshot.etaHour)}:${pad(snapshot.etaMinute)}`
-    : null;
+  if (state.linkState !== 'connected') {
+    return (
+      <Screen title="Status">
+        <StateView
+          glyph="?"
+          title="HUD is not connected"
+          body="Connect the display so guidance can reach it."
+          action={{ label: 'Go to Device', onPress: () => onNavigate('device') }}
+        />
+      </Screen>
+    );
+  }
+
+  if (!snapshot) {
+    return (
+      <Screen title="Status" right={<Pill label="Connected" tone="good" />}>
+        <StateView
+          glyph="·"
+          title="Ready when you are"
+          body="Start navigation in Google Maps. The display will follow it."
+        />
+      </Screen>
+    );
+  }
+
+  const eta =
+    snapshot.etaHour != null && snapshot.etaMinute != null
+      ? `${pad(snapshot.etaHour)}:${pad(snapshot.etaMinute)}`
+      : null;
+  const street = snapshot.street ?? snapshot.instruction ?? 'Guidance active';
 
   return (
-    <Screen
-      title="Status"
-      subtitle="What the HUD is showing right now."
-      right={<Pill label={connected ? 'Linked' : 'No link'} tone={connected ? 'good' : 'warn'} />}
-    >
-      <Card title="HUD preview">
-        <View style={styles.preview}>
-          <View style={styles.previewHeader}>
-            <Text style={styles.previewState}>{snapshot ? snapshot.state : 'idle'}</Text>
-            {snapshot?.iconId ? <Text style={styles.previewIcon}>icon {snapshot.iconId}</Text> : null}
-          </View>
-          <Text style={styles.previewDistance}>{snapshot?.distanceText ?? '--'}</Text>
-          <Text style={styles.previewStreet} numberOfLines={2}>
-            {snapshot?.street ?? snapshot?.instruction ?? 'Waiting for guidance'}
-          </Text>
-          <Text style={styles.previewTrip}>
-            {snapshot?.remainingMeters != null ? `${snapshot.remainingMeters} m left` : ''}
-            {eta ? `   ETA ${eta}` : ''}
-          </Text>
+    <Screen title="Status" right={<Pill label="Connected" tone="good" />}>
+      <Card>
+        <View style={styles.previewHeader}>
+          <Text style={styles.sectionLabel}>Live</Text>
+          <Pill label={snapshot.state} tone={STATE_TONES[snapshot.state]} />
         </View>
-      </Card>
-
-      <Card title="Test frames">
-        <Text style={styles.hint}>
-          Sends a fabricated frame through the same encoder and BLE link the live data uses.
+        <Text style={styles.distance}>{snapshot.distanceText ?? '--'}</Text>
+        <Text style={styles.street} numberOfLines={2}>
+          {street}
         </Text>
-        <View style={styles.grid}>
-          {TEST_FRAMES.map((frame) => (
-            <View key={frame.kind} style={styles.gridItem}>
-              <Button label={frame.label} onPress={() => MapsNav.sendTestFrame(frame.kind)} />
-            </View>
-          ))}
-        </View>
-        {!connected && (
-          <Text style={styles.warning}>Connect the HUD on the Device tab or nothing will appear.</Text>
-        )}
+        <Text style={styles.meta}>
+          {snapshot.remainingMeters != null ? `${snapshot.remainingMeters} m left` : ''}
+          {eta ? `   ETA ${eta}` : ''}
+        </Text>
       </Card>
     </Screen>
   );
@@ -75,60 +94,29 @@ function pad(value: number): string {
 }
 
 const styles = StyleSheet.create({
-  preview: {
-    backgroundColor: colors.background,
-    borderColor: colors.border,
-    borderWidth: 1,
-    borderRadius: radius.md,
-    padding: space.lg,
-    gap: space.sm,
-  },
   previewHeader: {
     flexDirection: 'row',
-    justifyContent: 'space-between',
     alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: space.xs,
   },
-  previewState: {
-    color: colors.textFaint,
-    fontSize: fontSize.label,
-    fontWeight: '700',
-    letterSpacing: 1.2,
+  sectionLabel: {
+    color: colors.faint,
+    ...type.micro,
+    fontWeight: '600',
     textTransform: 'uppercase',
   },
-  previewIcon: {
-    color: colors.textFaint,
-    fontSize: fontSize.label,
-  },
-  previewDistance: {
-    color: colors.text,
-    fontFamily: monospace,
-    fontSize: fontSize.display,
+  distance: {
+    color: colors.ink,
+    ...type.hero,
     fontWeight: '700',
   },
-  previewStreet: {
-    color: colors.warning,
-    fontSize: fontSize.small,
+  street: {
+    color: colors.body,
+    ...type.body,
   },
-  previewTrip: {
-    color: colors.textMuted,
-    fontSize: fontSize.label,
-  },
-  hint: {
-    color: colors.textMuted,
-    fontSize: fontSize.small,
-    lineHeight: 19,
-  },
-  grid: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: space.sm,
-  },
-  gridItem: {
-    width: '47%',
-    flexGrow: 1,
-  },
-  warning: {
-    color: colors.warning,
-    fontSize: fontSize.label,
+  meta: {
+    color: colors.muted,
+    ...type.meta,
   },
 });

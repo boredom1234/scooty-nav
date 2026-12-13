@@ -51,6 +51,15 @@ export function PermissionsCard({ state }: { state: SetupState }) {
           </View>
           <Text style={styles.detail}>{next.detail}</Text>
           <Button label={next.actionLabel} variant="primary" onPress={next.run} />
+          {next.key === 'notificationAccess' ? (
+            <>
+              <Text style={styles.detail}>
+                If the toggle is greyed out, open App info, tap the menu, and allow restricted
+                settings.
+              </Text>
+              <Button label="Open app info" onPress={() => MapsNav.openAppInfo()} />
+            </>
+          ) : null}
         </View>
       ) : null}
 

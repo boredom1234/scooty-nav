@@ -16,7 +16,7 @@ const STATE_TONES: Record<NavSnapshotEvent['state'], 'good' | 'warn' | 'neutral'
 };
 
 export function HudPreviewCard({ state, snapshot }: Props) {
-  if (!snapshot) {
+  if (!snapshot || snapshot.state === 'idle') {
     const linked = state.linkState === 'connected';
     return (
       <Card title="Live">
@@ -47,10 +47,15 @@ export function HudPreviewCard({ state, snapshot }: Props) {
         {street}
       </Text>
       {snapshot.remainingMeters != null ? (
-        <Text style={styles.meta}>{snapshot.remainingMeters} m left</Text>
+        <Text style={styles.meta}>{formatRemaining(snapshot.remainingMeters)}</Text>
       ) : null}
     </Card>
   );
+}
+
+function formatRemaining(meters: number): string {
+  if (meters >= 1000) return `${(meters / 1000).toFixed(1)} km left`;
+  return `${Math.round(meters)} m left`;
 }
 
 function pad(value: number): string {

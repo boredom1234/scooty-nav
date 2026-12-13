@@ -39,6 +39,21 @@ export default function App() {
     return () => subscription.remove();
   }, []);
 
+  useEffect(() => {
+    const subscription = MapsNav.addListener('onLinkState', (event) => {
+      setState((previous) =>
+        previous
+          ? {
+              ...previous,
+              linkState: event.state,
+              deviceName: event.deviceName ?? previous.deviceName,
+            }
+          : previous
+      );
+    });
+    return () => subscription.remove();
+  }, []);
+
   return (
     <View style={styles.root}>
       <View style={styles.statusBarSpacer} />

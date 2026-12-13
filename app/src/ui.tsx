@@ -24,15 +24,6 @@ export function Screen({ title, subtitle, right, children }: ScreenProps) {
   );
 }
 
-export function SectionLabel({ children, right }: { children: string; right?: ReactNode }) {
-  return (
-    <View style={styles.sectionLabelRow}>
-      <Text style={styles.sectionLabel}>{children}</Text>
-      {right}
-    </View>
-  );
-}
-
 export function Card({ title, children }: { title?: string; children: ReactNode }) {
   return (
     <View style={styles.card}>
@@ -183,18 +174,6 @@ const styles = StyleSheet.create({
   subtitle: {
     color: colors.muted,
     ...type.ui,
-  },
-  sectionLabelRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    paddingTop: space.xs,
-  },
-  sectionLabel: {
-    color: colors.faint,
-    ...type.micro,
-    fontWeight: '600',
-    textTransform: 'uppercase',
   },
   card: {
     backgroundColor: colors.surface1,

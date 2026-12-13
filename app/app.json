@@ -29,7 +29,8 @@
           }
         }
       ],
-      "./plugins/withSigning"
+      "./plugins/withSigning",
+      "./plugins/withReleasePermissions"
     ]
   }
 }

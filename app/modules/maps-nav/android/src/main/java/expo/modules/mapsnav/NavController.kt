@@ -8,6 +8,7 @@ object NavController {
   private lateinit var prefs: Prefs
   private lateinit var link: BleLink
   private lateinit var bridge: NavBridge
+  private var lastPayload: Map<String, Any?>? = null
 
   @Synchronized
   fun initialize(context: Context) {
@@ -27,13 +28,24 @@ object NavController {
     if (!ready) return
     ensureConnected()
     bridge.onSnapshot(snapshot)
-    NavEvents.emit(EVENT_NAV_STATE, snapshotPayload(snapshot))
+    emitSnapshot(snapshotPayload(snapshot))
   }
 
   fun onNavigationEnded() {
     if (!ready) return
     bridge.onNavigationEnded()
+    lastPayload = null
     NavEvents.emit(EVENT_NAV_STATE, mapOf("state" to "idle"))
+  }
+
+  fun onParserMismatch() {
+    if (!ready) return
+    log.warn(TAG, "maps guidance text not understood, clearing the display")
+    onNavigationEnded()
+    NavEvents.emit(
+      EVENT_ERROR,
+      mapOf("message" to "Maps guidance changed. Reopen the app, and report it if it persists.")
+    )
   }
 
   fun sendTestFrame(kind: String): Boolean {
@@ -42,7 +54,7 @@ object NavController {
     log.info(TAG, "test frame $kind")
     ensureConnected()
     bridge.onSnapshot(snapshot)
-    NavEvents.emit(EVENT_NAV_STATE, snapshotPayload(snapshot))
+    emitSnapshot(snapshotPayload(snapshot))
     return true
   }
 
@@ -97,7 +109,7 @@ object NavController {
 
   private fun ensureConnected() {
     val address = prefs.deviceAddress ?: return
-    if (link.state == LinkState.DISCONNECTED) link.connect(address)
+    if (link.state == LinkState.DISCONNECTED && !link.isReconnecting) link.connect(address)
   }
 
   private val listener = object : BleLink.Listener {
@@ -134,6 +146,12 @@ object NavController {
     "remainingMeters" to snapshot.remainingMeters,
     "iconId" to snapshot.icon?.id
   )
+
+  private fun emitSnapshot(payload: Map<String, Any?>) {
+    if (payload == lastPayload) return
+    lastPayload = payload
+    NavEvents.emit(EVENT_NAV_STATE, payload)
+  }
 
   const val EVENT_SCAN_RESULT = "onScanResult"
   const val EVENT_LINK_STATE = "onLinkState"

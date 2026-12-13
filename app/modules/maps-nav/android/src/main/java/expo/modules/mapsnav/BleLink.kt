@@ -85,13 +85,21 @@ class BleLink(context: Context, private val log: NavLog) {
   }
 
   fun connect(address: String) {
-    if (!hasPermissions()) return fail("Bluetooth permissions are not granted")
-    val adapter = adapter ?: return fail("Bluetooth is not available")
-    if (!adapter.isEnabled) return fail("Bluetooth is turned off")
-
     cancelReconnect()
     deviceAddress = address
     shouldReconnect = true
+    connectNow()
+  }
+
+  val isReconnecting: Boolean
+    get() = reconnectRunnable != null
+
+  private fun connectNow() {
+    if (!hasPermissions()) return failAndRetry("Bluetooth permissions are not granted")
+    val adapter = adapter ?: return failAndRetry("Bluetooth is not available")
+    if (!adapter.isEnabled) return failAndRetry("Bluetooth is turned off")
+
+    val address = deviceAddress ?: return fail("No display selected")
     stopScan()
     closeGatt()
     discoveryAttempts = 0
@@ -107,7 +115,7 @@ class BleLink(context: Context, private val log: NavLog) {
       device.connectGatt(appContext, false, gattCallback, BluetoothDevice.TRANSPORT_LE)
     }.getOrNull()
     if (connection == null) {
-      fail("Could not start a connection")
+      failAndRetry("Could not start a connection")
       return
     }
     gatt = connection
@@ -273,8 +281,7 @@ class BleLink(context: Context, private val log: NavLog) {
   }
 
   private fun scheduleReconnect() {
-    val address = deviceAddress ?: return
-    if (!shouldReconnect) return
+    if (deviceAddress == null || !shouldReconnect) return
 
     cancelReconnect()
     val delay = (RECONNECT_BASE_MS shl reconnectAttempts.coerceAtMost(MAX_BACKOFF_SHIFT))
@@ -284,7 +291,7 @@ class BleLink(context: Context, private val log: NavLog) {
 
     val runnable = Runnable {
       reconnectRunnable = null
-      if (shouldReconnect && state != LinkState.CONNECTED) connect(address)
+      if (shouldReconnect && state != LinkState.CONNECTED) connectNow()
     }
     reconnectRunnable = runnable
     handler.postDelayed(runnable, delay)
@@ -320,6 +327,11 @@ class BleLink(context: Context, private val log: NavLog) {
   private fun fail(message: String) {
     log.error(TAG, message)
     listener?.onError(message)
+  }
+
+  private fun failAndRetry(message: String) {
+    fail(message)
+    scheduleReconnect()
   }
 
   private companion object {

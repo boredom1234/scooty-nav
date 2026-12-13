@@ -12,15 +12,22 @@ class NavBridge(private val link: BleLink, private val log: NavLog) {
   private var lastSignature: String? = null
   private var lastSentAt = 0L
   private var lastTripAt = 0L
-  private var sentIconId = 0
+  private var sentIcon: HudIcon? = null
   private var flushScheduled = false
-  private var pinging = false
+  private var timersRunning = false
   var displayFlipped = false
 
   private val pingTask = object : Runnable {
     override fun run() {
       link.write(Protocol.ping())
       handler.postDelayed(this, PING_INTERVAL_MS)
+    }
+  }
+
+  private val tripTask = object : Runnable {
+    override fun run() {
+      latest?.let { sendTripIfDue(it) }
+      handler.postDelayed(this, TRIP_INTERVAL_MS)
     }
   }
 
@@ -38,11 +45,11 @@ class NavBridge(private val link: BleLink, private val log: NavLog) {
 
   fun onLinkConnected() {
     lastSignature = null
-    sentIconId = 0
+    sentIcon = null
     lastTripAt = 0
     link.write(Protocol.hello(Build.MODEL))
     link.write(Protocol.settings(displayFlipped))
-    startPinging()
+    startTimers()
     log.info(TAG, "link connected, HELLO and SETTINGS sent")
   }
 
@@ -52,20 +59,22 @@ class NavBridge(private val link: BleLink, private val log: NavLog) {
   }
 
   fun onLinkDisconnected() {
-    stopPinging()
+    stopTimers()
     lastSignature = null
-    sentIconId = 0
+    sentIcon = null
   }
 
-  private fun startPinging() {
-    if (pinging) return
-    pinging = true
+  private fun startTimers() {
+    if (timersRunning) return
+    timersRunning = true
     handler.postDelayed(pingTask, PING_INTERVAL_MS)
+    handler.postDelayed(tripTask, TRIP_INTERVAL_MS)
   }
 
-  private fun stopPinging() {
-    pinging = false
+  private fun stopTimers() {
+    timersRunning = false
     handler.removeCallbacks(pingTask)
+    handler.removeCallbacks(tripTask)
   }
 
   private fun scheduleFlush() {
@@ -88,10 +97,10 @@ class NavBridge(private val link: BleLink, private val log: NavLog) {
     if (signature == lastSignature) return
 
     val icon = snapshot.icon
-    if (icon != null && icon.id != sentIconId) {
+    if (icon != null && icon != sentIcon) {
       val chunks = Protocol.iconChunks(icon, Protocol.iconChunkSize(link.mtu))
       chunks.forEach { frame -> link.write(frame) }
-      sentIconId = icon.id
+      sentIcon = icon
       log.info(TAG, "icon ${icon.id} sent over ${chunks.size} chunks")
     }
 
@@ -133,7 +142,7 @@ class NavBridge(private val link: BleLink, private val log: NavLog) {
     snapshot.eta?.hour,
     snapshot.eta?.minute,
     snapshot.remainingMeters,
-    snapshot.icon?.id
+    snapshot.icon?.bits?.contentHashCode()
   ).joinToString("|")
 
   private companion object {

@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Alert, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Alert, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import MapsNav, { LogEntry, SetupState } from '../../modules/maps-nav/src/index';
 import { DiagnosticsCard } from '../components/DiagnosticsCard';
 import { colors, monospace, radius, space, type } from '../theme';
@@ -67,19 +67,30 @@ export default function DiagnosticsScreen({ state, refresh }: Props) {
           ))}
         </View>
 
-        {visible.length === 0 ? (
-          <Text style={styles.empty}>Nothing logged yet.</Text>
-        ) : (
-          visible.slice(0, MAX_ROWS).map((entry, index) => (
-            <View key={`${entry.time}-${index}`} style={styles.logRow}>
-              <Text style={[styles.level, styles[`level${entry.level}`]]}>{entry.level[0]}</Text>
-              <Text style={styles.message}>
-                <Text style={styles.tag}>{entry.tag} </Text>
-                {entry.message}
-              </Text>
-            </View>
-          ))
-        )}
+        <View style={styles.logViewport}>
+          <ScrollView
+            style={styles.logScroll}
+            contentContainerStyle={styles.logContent}
+            nestedScrollEnabled
+            showsVerticalScrollIndicator
+          >
+            {visible.length === 0 ? (
+              <Text style={styles.empty}>Nothing logged yet.</Text>
+            ) : (
+              visible.slice(0, MAX_ROWS).map((entry, index) => (
+                <View key={`${entry.time}-${index}`} style={styles.logRow}>
+                  <Text style={[styles.level, styles[`level${entry.level}`]]}>
+                    {entry.level[0]}
+                  </Text>
+                  <Text style={styles.message}>
+                    <Text style={styles.tag}>{entry.tag} </Text>
+                    {entry.message}
+                  </Text>
+                </View>
+              ))
+            )}
+          </ScrollView>
+        </View>
 
         <Button label="Clear log" onPress={confirmClear} />
       </Card>
@@ -93,6 +104,20 @@ const styles = StyleSheet.create({
   filters: {
     flexDirection: 'row',
     gap: space.xs,
+  },
+  logViewport: {
+    height: 260,
+    borderColor: colors.line,
+    borderWidth: 1,
+    borderRadius: radius.sm,
+    backgroundColor: colors.canvas,
+  },
+  logScroll: {
+    flex: 1,
+  },
+  logContent: {
+    padding: space.xs,
+    gap: 2,
   },
   filter: {
     borderColor: colors.lineStrong,

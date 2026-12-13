@@ -161,9 +161,12 @@ class BleLink(context: Context, private val log: NavLog) {
     }
 
     handler.postDelayed({
-      synchronized(lock) { writing = false }
-      pump()
-    }, WRITE_INTERVAL_MS)
+      val stillWriting = synchronized(lock) { writing }
+      if (stillWriting) {
+        synchronized(lock) { writing = false }
+        pump()
+      }
+    }, WRITE_TIMEOUT_MS)
   }
 
   @Suppress("DEPRECATION")
@@ -172,10 +175,10 @@ class BleLink(context: Context, private val log: NavLog) {
     characteristic: BluetoothGattCharacteristic,
     frame: ByteArray
   ): Boolean = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-    connection.writeCharacteristic(characteristic, frame, BluetoothGattCharacteristic.WRITE_TYPE_NO_RESPONSE) ==
+    connection.writeCharacteristic(characteristic, frame, BluetoothGattCharacteristic.WRITE_TYPE_DEFAULT) ==
       BluetoothStatusCodes.SUCCESS
   } else {
-    characteristic.writeType = BluetoothGattCharacteristic.WRITE_TYPE_NO_RESPONSE
+    characteristic.writeType = BluetoothGattCharacteristic.WRITE_TYPE_DEFAULT
     characteristic.value = frame
     connection.writeCharacteristic(characteristic)
   }
@@ -209,6 +212,15 @@ class BleLink(context: Context, private val log: NavLog) {
     override fun onMtuChanged(connection: BluetoothGatt, newMtu: Int, status: Int) {
       mtu = newMtu
       log.info(TAG, "MTU $newMtu (status $status)")
+    }
+
+    override fun onCharacteristicWrite(
+      connection: BluetoothGatt,
+      characteristic: BluetoothGattCharacteristic,
+      status: Int
+    ) {
+      synchronized(lock) { writing = false }
+      pump()
     }
 
     override fun onServicesDiscovered(connection: BluetoothGatt, status: Int) {
@@ -313,7 +325,7 @@ class BleLink(context: Context, private val log: NavLog) {
   private companion object {
     const val TAG = "ble"
     const val DEFAULT_MTU = 23
-    const val WRITE_INTERVAL_MS = 15L
+    const val WRITE_TIMEOUT_MS = 800L
     const val RETRY_DELAY_MS = 40L
     const val RECONNECT_BASE_MS = 1_000L
     const val RECONNECT_MAX_MS = 30_000L

@@ -48,7 +48,18 @@ export type LogEntry = {
   message: string;
 };
 
-export type TestFrameKind = 'straight' | 'left' | 'right' | 'roundabout' | 'reroute' | 'arrive';
+export type TestFrameKind =
+  | 'straight'
+  | 'slightLeft'
+  | 'slightRight'
+  | 'turnLeft'
+  | 'turnRight'
+  | 'sharpLeft'
+  | 'sharpRight'
+  | 'uTurn'
+  | 'roundabout'
+  | 'reroute'
+  | 'arrive';
 
 type MapsNavApi = {
   getSetupState(): Promise<SetupState>;

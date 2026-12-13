@@ -6,8 +6,13 @@ import { Button, Card } from '../ui';
 
 const TEST_FRAMES: { kind: TestFrameKind; label: string }[] = [
   { kind: 'straight', label: 'Straight' },
-  { kind: 'left', label: 'Left' },
-  { kind: 'right', label: 'Right' },
+  { kind: 'slightLeft', label: 'Slight left' },
+  { kind: 'slightRight', label: 'Slight right' },
+  { kind: 'turnLeft', label: 'Turn left' },
+  { kind: 'turnRight', label: 'Turn right' },
+  { kind: 'sharpLeft', label: 'Sharp left' },
+  { kind: 'sharpRight', label: 'Sharp right' },
+  { kind: 'uTurn', label: 'U-turn' },
   { kind: 'roundabout', label: 'Roundabout' },
   { kind: 'reroute', label: 'Reroute' },
   { kind: 'arrive', label: 'Arrive' },

@@ -3,7 +3,8 @@ package expo.modules.mapsnav
 enum class NavState { IDLE, NAVIGATING, REROUTING, ARRIVED }
 
 class HudIcon(val id: Int, val bits: ByteArray) {
-  override fun equals(other: Any?): Boolean = other is HudIcon && other.id == id
+  override fun equals(other: Any?): Boolean =
+    other is HudIcon && other.id == id && other.bits.contentEquals(bits)
 
   override fun hashCode(): Int = id
 }

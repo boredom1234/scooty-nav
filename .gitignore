@@ -1,0 +1,43 @@
+# Node / Expo
+node_modules/
+.expo/
+dist/
+*.log
+npm-debug.*
+yarn-debug.*
+yarn-error.*
+
+# Generated native projects (prebuild regenerates them)
+app/android/
+app/ios/
+
+# Gradle output from local modules
+app/modules/**/build/
+.gradle/
+**/.gradle/
+
+# Signing material - back this up, never commit it
+app/credentials/
+
+# Raw notification captures stay local; redacted fixtures are committed
+app/modules/maps-nav/android/src/main/assets/captures/
+docs/captures/raw/
+
+# Firmware build output
+firmware/**/build/
+firmware/**/*.elf
+firmware/**/*.bin
+firmware/**/*.map
+
+# Agent skills are restored from skills-lock.json with `npx skills install`
+.agents/
+
+# Exported capture archives
+captures.tar
+app/captures.tar
+
+# OS / editor
+.DS_Store
+Thumbs.db
+.vscode/
+*.swp

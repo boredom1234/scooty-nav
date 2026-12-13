@@ -1,0 +1,27 @@
+package expo.modules.mapsnav
+
+import android.content.Context
+import android.content.SharedPreferences
+import android.content.pm.ApplicationInfo
+
+class Prefs(context: Context) {
+  private val appContext = context.applicationContext
+  private val prefs: SharedPreferences =
+    appContext.getSharedPreferences("scooty_nav", Context.MODE_PRIVATE)
+
+  var captureEnabled: Boolean
+    get() = prefs.getBoolean(KEY_CAPTURE_ENABLED, isDebuggable())
+    set(value) = prefs.edit().putBoolean(KEY_CAPTURE_ENABLED, value).apply()
+
+  var deviceAddress: String?
+    get() = prefs.getString(KEY_DEVICE_ADDRESS, null)
+    set(value) = prefs.edit().putString(KEY_DEVICE_ADDRESS, value).apply()
+
+  private fun isDebuggable(): Boolean =
+    (appContext.applicationInfo.flags and ApplicationInfo.FLAG_DEBUGGABLE) != 0
+
+  private companion object {
+    const val KEY_CAPTURE_ENABLED = "captureEnabled"
+    const val KEY_DEVICE_ADDRESS = "deviceAddress"
+  }
+}

@@ -1,0 +1,108 @@
+# Scooty Nav BLE Protocol v1.1
+
+Single source of truth for the phone to ESP32 wire format. Supersedes §6 of the build plan by adding
+`HELLO` and `PING` (see `PLAN.md`, amendment A1). Every frame defined in §6 keeps its exact bytes.
+
+## Transport
+
+- Service UUID `6c8f0001-7a5b-4c3d-9e21-5b1f0a7d4e10`
+- NAV characteristic `6c8f0002-7a5b-4c3d-9e21-5b1f0a7d4e10`, Write and Write Without Response
+- Device name `ScootyHUD`
+- Phone is GATT central, ESP32 is peripheral
+- Phone requests MTU 185. Every frame must fit in MTU minus 3 bytes.
+- All integers little-endian. Strings are ASCII, non-ASCII replaced by `?`, not null-terminated.
+- Byte 0 of every frame is the type.
+
+## Frames
+
+### `0x01` NAV_STATE
+
+| Field | Type | Notes |
+| --- | --- | --- |
+| flags | u8 | bit0 navigating, bit1 rerouting, bit2 arrived |
+| dist_m | u32 | `0xFFFFFFFF` means unknown |
+| icon_id | u8 | 0 means none, otherwise the id of a cached icon |
+| street_len | u8 | 0 to 60 |
+| street | bytes | street or instruction text |
+| dist_text_len | u8 | 0 to 10 |
+| dist_text | bytes | distance exactly as Maps shows it, e.g. `300 m` |
+
+Longest possible frame is 79 bytes.
+
+### `0x02` TRIP
+
+| Field | Type | Notes |
+| --- | --- | --- |
+| remaining_min | u16 | whole minutes |
+| remaining_m | u32 | metres |
+| eta_hour | u8 | `0xFF` means unknown |
+| eta_min | u8 | `0xFF` means unknown |
+
+### `0x03` ICON_CHUNK
+
+| Field | Type | Notes |
+| --- | --- | --- |
+| icon_id | u8 | 1 to 255, derived from a hash of the bitmap |
+| index | u8 | 0-based chunk index |
+| total | u8 | total chunk count |
+| payload | bytes | slice of the bitmap |
+
+The image is 48x48, 1 bit per pixel, row-major, MSB first, 1 means lit: 288 bytes.
+At MTU 185 a chunk carries 178 bytes, so an icon takes two chunks.
+The phone sends all chunks of a new icon before the NAV_STATE that references it.
+The ESP32 caches the last icon.
+
+### `0x04` CLEAR
+
+No payload. Navigation ended; show the idle screen.
+
+### `0x05` HELLO
+
+| Field | Type | Notes |
+| --- | --- | --- |
+| protocol_version | u8 | 1 |
+| name_len | u8 | 0 to 20 |
+| name | bytes | phone name for the status line |
+
+Sent once per connection, before any other frame.
+
+### `0x06` PING
+
+No payload. Sent every 2 s.
+
+## Rules
+
+- The firmware ignores malformed frames and never crashes.
+- The firmware shows `STALE` after 6 s without any frame from the phone.
+- If the granted MTU is below 185 the phone truncates `street` and uses smaller icon chunks.
+- One GATT write in flight at a time.
+
+## Golden frames
+
+```
+NAV_STATE, navigating, 300 m, icon 0x2A, "Outer Ring Rd", "300 m"
+01 01 2C 01 00 00 2A 0D 4F 75 74 65 72 20 52 69 6E 67 20 52 64 05 33 33 33 20 6D
+
+TRIP, 18 min, 6200 m, ETA 14:35
+02 12 00 38 18 00 00 0E 23
+
+ICON_CHUNK, icon 0x2A, chunk 0 of 2, payload AB CD EF
+03 2A 00 02 AB CD EF
+
+CLEAR
+04
+
+HELLO, version 1, name "Pixel"
+05 01 05 50 69 78 65 6C
+
+PING
+06
+```
+
+## Distance colours
+
+| dist_m | Colour |
+| --- | --- |
+| 200 or more | green |
+| 60 to 199 | amber |
+| below 60 | red |

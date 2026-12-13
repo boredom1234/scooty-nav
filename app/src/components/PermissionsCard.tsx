@@ -1,9 +1,7 @@
 import { StyleSheet, Text, View } from 'react-native';
 import MapsNav, { SetupState } from '../../modules/maps-nav/src/index';
 import { colors, space, type } from '../theme';
-import { Button, Card, Pill, Screen, StateView } from '../ui';
-
-type Props = { state: SetupState | null };
+import { Button, Card, Pill } from '../ui';
 
 type StepKey = 'notificationAccess' | 'bluetoothPermission' | 'batteryUnrestricted';
 
@@ -26,7 +24,7 @@ const STEPS: Step[] = [
   {
     key: 'bluetoothPermission',
     title: 'Bluetooth',
-    detail: 'Talks to the display on the handlebar.',
+    detail: 'Lets the app talk to the display.',
     actionLabel: 'Allow Bluetooth access',
     run: () => MapsNav.requestBluetoothPermissions(),
   },
@@ -39,49 +37,41 @@ const STEPS: Step[] = [
   },
 ];
 
-export default function SetupScreen({ state }: Props) {
-  const isGranted = (key: StepKey) => Boolean(state?.[key]);
+export function PermissionsCard({ state }: { state: SetupState }) {
+  const isGranted = (key: StepKey) => Boolean(state[key]);
   const next = STEPS.find((step) => !isGranted(step.key));
 
   return (
-    <Screen title="Setup" subtitle="Three permissions let the HUD follow Maps.">
+    <Card title="Permissions">
       {next ? (
-        <Card>
+        <View style={styles.next}>
           <View style={styles.nextHeader}>
             <Text style={styles.nextTitle}>{next.title}</Text>
             <Pill label="Needed" tone="warn" />
           </View>
-          <Text style={styles.body}>{next.detail}</Text>
+          <Text style={styles.detail}>{next.detail}</Text>
           <Button label={next.actionLabel} variant="primary" onPress={next.run} />
-        </Card>
-      ) : (
-        <StateView glyph="✓" title="You are set" body="Every permission the HUD needs is granted." />
-      )}
+        </View>
+      ) : null}
 
-      <Card title="Permissions">
-        {STEPS.map((step) => (
-          <View key={step.key} style={styles.row}>
-            <Text style={styles.rowLabel}>{step.title}</Text>
-            <Pill
-              label={isGranted(step.key) ? 'Granted' : 'Pending'}
-              tone={isGranted(step.key) ? 'good' : 'neutral'}
-            />
-          </View>
-        ))}
-      </Card>
-
-      <Card title="If the toggle is greyed out">
-        <Text style={styles.body}>
-          Android blocks notification access for sideloaded apps. Open App info, tap the three dot
-          menu, choose Allow restricted settings, then try again.
-        </Text>
-        <Button label="Open app info" onPress={() => MapsNav.openAppInfo()} />
-      </Card>
-    </Screen>
+      {STEPS.map((step) => (
+        <View key={step.key} style={styles.row}>
+          <Text style={styles.rowLabel}>{step.title}</Text>
+          <Pill
+            label={isGranted(step.key) ? 'Granted' : 'Pending'}
+            tone={isGranted(step.key) ? 'good' : 'neutral'}
+          />
+        </View>
+      ))}
+    </Card>
   );
 }
 
 const styles = StyleSheet.create({
+  next: {
+    gap: space.xs,
+    paddingBottom: space.xs,
+  },
   nextHeader: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -94,7 +84,7 @@ const styles = StyleSheet.create({
     ...type.title,
     fontWeight: '600',
   },
-  body: {
+  detail: {
     color: colors.muted,
     ...type.body,
   },
@@ -102,7 +92,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    minHeight: 40,
+    minHeight: 36,
     gap: space.xs,
   },
   rowLabel: {

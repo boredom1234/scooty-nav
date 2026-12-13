@@ -2,16 +2,12 @@ import { useCallback, useEffect, useState } from 'react';
 import { Pressable, StatusBar as NativeStatusBar, StyleSheet, Text, View } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
 import MapsNav, { NavSnapshotEvent, SetupState } from './modules/maps-nav/src/index';
-import DeviceScreen from './src/screens/DeviceScreen';
 import DiagnosticsScreen from './src/screens/DiagnosticsScreen';
-import SetupScreen from './src/screens/SetupScreen';
-import StatusScreen from './src/screens/StatusScreen';
+import HudScreen from './src/screens/HudScreen';
 import { colors, radius, space, type } from './src/theme';
 
 const TABS = [
-  { key: 'status', label: 'Status' },
-  { key: 'device', label: 'Device' },
-  { key: 'setup', label: 'Setup' },
+  { key: 'hud', label: 'HUD' },
   { key: 'diagnostics', label: 'Diagnostics' },
 ] as const;
 
@@ -20,7 +16,7 @@ export type TabKey = (typeof TABS)[number]['key'];
 const REFRESH_INTERVAL_MS = 2000;
 
 export default function App() {
-  const [tab, setTab] = useState<TabKey>('status');
+  const [tab, setTab] = useState<TabKey>('hud');
   const [state, setState] = useState<SetupState | null>(null);
   const [snapshot, setSnapshot] = useState<NavSnapshotEvent | null>(null);
 
@@ -49,9 +45,7 @@ export default function App() {
       <StatusBar style="light" />
 
       <View style={styles.content}>
-        {tab === 'status' && <StatusScreen state={state} snapshot={snapshot} onNavigate={setTab} />}
-        {tab === 'device' && <DeviceScreen state={state} refresh={refresh} />}
-        {tab === 'setup' && <SetupScreen state={state} />}
+        {tab === 'hud' && <HudScreen state={state} snapshot={snapshot} refresh={refresh} />}
         {tab === 'diagnostics' && <DiagnosticsScreen state={state} refresh={refresh} />}
       </View>
 

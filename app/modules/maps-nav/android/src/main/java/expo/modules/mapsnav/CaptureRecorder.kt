@@ -12,38 +12,30 @@ import android.widget.RemoteViews
 import android.widget.TextView
 import java.io.File
 import java.io.FileOutputStream
+import java.nio.ByteBuffer
+import java.security.MessageDigest
 import java.util.concurrent.Executors
 import java.util.concurrent.atomic.AtomicInteger
+import kotlin.concurrent.thread
 import org.json.JSONArray
 import org.json.JSONObject
 
 class CaptureRecorder(context: Context) {
   private val appContext = context.applicationContext
-  private val capturesDir = File(
-    appContext.getExternalFilesDir(null) ?: appContext.filesDir,
-    CAPTURE_DIR_NAME
-  )
   private val sequence = AtomicInteger(0)
-  private val writer = Executors.newSingleThreadExecutor()
+  private val writer = Executors.newSingleThreadExecutor { task ->
+    thread(start = false, name = "capture-writer") { task.run() }
+  }
 
   fun capture(sbn: StatusBarNotification, event: String) {
-    val index = sequence.incrementAndGet()
-    val record = buildRecord(sbn, event, index)
+    val record = buildRecord(sbn, event)
     writer.execute { write(record) }
   }
 
-  fun recordCount(): Int =
-    capturesDir.listFiles { file -> file.name.endsWith(".json") }?.size ?: 0
-
-  fun lastCaptureAt(): Long? =
-    capturesDir.listFiles()?.maxOfOrNull { file -> file.lastModified() }
-
-  fun directoryPath(): String = capturesDir.absolutePath
-
   @Suppress("DEPRECATION")
-  private fun buildRecord(sbn: StatusBarNotification, event: String, index: Int): PendingRecord {
+  private fun buildRecord(sbn: StatusBarNotification, event: String): PendingRecord {
     val notification = sbn.notification
-    val images = mutableListOf<Pair<String, Bitmap>>()
+    val images = mutableListOf<Pair<File, Bitmap>>()
     val extras = notification.extras
 
     val json = JSONObject()
@@ -63,45 +55,35 @@ class CaptureRecorder(context: Context) {
       .put("priority", notification.priority)
       .put("number", notification.number)
       .put("template", extras.getCharSequence(Notification.EXTRA_TEMPLATE)?.toString() ?: JSONObject.NULL)
-      .put("extras", describeExtras(extras, index, images))
-      .put("icons", describeIcons(notification, index, images))
-      .put("actions", describeActions(notification, index, images))
+      .put("extras", describeExtras(extras, images))
+      .put("icons", describeIcons(notification, images))
+      .put("actions", describeActions(notification, images))
       .put("contentViewPresent", notification.contentView != null)
       .put("remoteViews", describeAllRemoteViews(notification))
 
-    val fileName = "capture-${System.currentTimeMillis()}-$index.json"
+    val fileName = "capture-${System.currentTimeMillis()}-${sequence.incrementAndGet()}.json"
     return PendingRecord(fileName, json, images)
   }
 
-  private fun describeExtras(
-    extras: android.os.Bundle,
-    index: Int,
-    images: MutableList<Pair<String, Bitmap>>
-  ): JSONObject {
+  private fun describeExtras(extras: android.os.Bundle, images: MutableList<Pair<File, Bitmap>>): JSONObject {
     val described = JSONObject()
     for (key in extras.keySet().sorted()) {
-      val value = extras.get(key)
-      described.put(key, describeValue(key, value, index, images))
+      described.put(key, describeValue(extras.get(key), images))
     }
     return described
   }
 
-  private fun describeValue(
-    name: String,
-    value: Any?,
-    index: Int,
-    images: MutableList<Pair<String, Bitmap>>
-  ): JSONObject {
+  private fun describeValue(value: Any?, images: MutableList<Pair<File, Bitmap>>): JSONObject {
     val described = JSONObject().put("type", value?.javaClass?.name ?: "null")
     when (value) {
       null -> described.put("value", JSONObject.NULL)
       is CharSequence -> described.put("value", value.toString())
       is Number, is Boolean -> described.put("value", value)
-      is Bitmap -> described.put("value", describeBitmap(value, name, index, images))
-      is Icon -> described.put("value", describeIcon(value, name, index, images))
-      is RemoteViews -> described.put("value", describeRemoteViews(name, value))
-      is android.os.Bundle -> described.put("value", describeExtras(value, index, images))
-      is Iterable<*> -> described.put("value", describeList(value, index, images))
+      is Bitmap -> described.put("value", describeBitmap(value, images))
+      is Icon -> described.put("value", describeIcon(value, images))
+      is RemoteViews -> described.put("value", describeRemoteViews("extras", value))
+      is android.os.Bundle -> described.put("value", describeExtras(value, images))
+      is Iterable<*> -> described.put("value", describeList(value, images))
       is Array<*> -> described.put("value", JSONArray(value.map { item -> item?.toString() }))
       is IntArray -> described.put("value", JSONArray(value.toList()))
       is LongArray -> described.put("value", JSONArray(value.toList()))
@@ -111,52 +93,35 @@ class CaptureRecorder(context: Context) {
     return described
   }
 
-  private fun describeList(
-    items: Iterable<*>,
-    index: Int,
-    images: MutableList<Pair<String, Bitmap>>
-  ): JSONArray {
+  private fun describeList(items: Iterable<*>, images: MutableList<Pair<File, Bitmap>>): JSONArray {
     val described = JSONArray()
     items.take(MAX_LIST_ITEMS).forEach { item ->
-      described.put(describeValue("item", item, index, images))
+      described.put(describeValue(item, images))
     }
     return described
   }
 
-  private fun describeActions(
-    notification: Notification,
-    index: Int,
-    images: MutableList<Pair<String, Bitmap>>
-  ): JSONArray {
+  private fun describeActions(notification: Notification, images: MutableList<Pair<File, Bitmap>>): JSONArray {
     val described = JSONArray()
     notification.actions?.forEachIndexed { position, action ->
       described.put(
         JSONObject()
           .put("index", position)
           .put("title", action.title?.toString() ?: JSONObject.NULL)
-          .put("icon", action.getIcon()?.let { describeIcon(it, "action-$position", index, images) } ?: JSONObject.NULL)
+          .put("icon", action.getIcon()?.let { describeIcon(it, images) } ?: JSONObject.NULL)
       )
     }
     return described
   }
 
-  private fun describeIcons(
-    notification: Notification,
-    index: Int,
-    images: MutableList<Pair<String, Bitmap>>
-  ): JSONObject {
+  private fun describeIcons(notification: Notification, images: MutableList<Pair<File, Bitmap>>): JSONObject {
     val icons = JSONObject()
-    notification.smallIcon?.let { icons.put("small", describeIcon(it, "small", index, images)) }
-    notification.getLargeIcon()?.let { icons.put("large", describeIcon(it, "large", index, images)) }
+    notification.smallIcon?.let { icons.put("small", describeIcon(it, images)) }
+    notification.getLargeIcon()?.let { icons.put("large", describeIcon(it, images)) }
     return icons
   }
 
-  private fun describeIcon(
-    icon: Icon,
-    name: String,
-    index: Int,
-    images: MutableList<Pair<String, Bitmap>>
-  ): JSONObject {
+  private fun describeIcon(icon: Icon, images: MutableList<Pair<File, Bitmap>>): JSONObject {
     val described = JSONObject().put("iconType", icon.type)
     val drawable = runCatching { icon.loadDrawable(appContext) }.getOrNull() ?: return described
     val width = drawable.intrinsicWidth.takeIf { it > 0 } ?: DEFAULT_ICON_SIZE
@@ -164,22 +129,25 @@ class CaptureRecorder(context: Context) {
     val bitmap = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888)
     drawable.setBounds(0, 0, width, height)
     drawable.draw(Canvas(bitmap))
-    return described.put("image", describeBitmap(bitmap, name, index, images))
+    return described.put("image", describeBitmap(bitmap, images))
   }
 
-  private fun describeBitmap(
-    bitmap: Bitmap,
-    name: String,
-    index: Int,
-    images: MutableList<Pair<String, Bitmap>>
-  ): JSONObject {
-    val safeName = name.replace(NON_ALPHANUMERIC, "_").take(MAX_NAME_LENGTH)
-    val fileName = "img-$index-$safeName.png"
-    images.add(fileName to bitmap)
+  private fun describeBitmap(bitmap: Bitmap, images: MutableList<Pair<File, Bitmap>>): JSONObject {
+    val file = imageFile(bitmap)
+    images.add(file to bitmap)
     return JSONObject()
-      .put("file", fileName)
+      .put("file", file.name)
       .put("width", bitmap.width)
       .put("height", bitmap.height)
+  }
+
+  private fun imageFile(bitmap: Bitmap): File {
+    val pixels = IntArray(bitmap.width * bitmap.height)
+    bitmap.getPixels(pixels, 0, bitmap.width, 0, 0, bitmap.width, bitmap.height)
+    val bytes = ByteBuffer.allocate(pixels.size * Int.SIZE_BYTES).apply { asIntBuffer().put(pixels) }
+    val digest = MessageDigest.getInstance("MD5").digest(bytes.array())
+    val name = digest.take(HASH_BYTES).joinToString("") { byte -> "%02x".format(byte) }
+    return File(Captures.directory(appContext), "img-$name.png")
   }
 
   private fun describeAllRemoteViews(notification: Notification): JSONArray {
@@ -241,29 +209,29 @@ class CaptureRecorder(context: Context) {
 
   private fun write(record: PendingRecord) {
     runCatching {
-      capturesDir.mkdirs()
-      record.images.forEach { (fileName, bitmap) ->
-        FileOutputStream(File(capturesDir, fileName)).use { stream ->
+      val directory = Captures.directory(appContext)
+      directory.mkdirs()
+      record.images.forEach { (file, bitmap) ->
+        if (file.exists()) return@forEach
+        FileOutputStream(file).use { stream ->
           bitmap.compress(Bitmap.CompressFormat.PNG, 100, stream)
         }
       }
-      File(capturesDir, record.fileName).writeText(record.json.toString())
+      File(directory, record.fileName).writeText(record.json.toString())
     }
   }
 
   private class PendingRecord(
     val fileName: String,
     val json: JSONObject,
-    val images: List<Pair<String, Bitmap>>
+    val images: List<Pair<File, Bitmap>>
   )
 
   private companion object {
-    const val CAPTURE_DIR_NAME = "captures"
     const val DEFAULT_ICON_SIZE = 64
     const val MAX_VIEW_DEPTH = 12
     const val MAX_TEXT_LENGTH = 400
-    const val MAX_NAME_LENGTH = 40
     const val MAX_LIST_ITEMS = 20
-    val NON_ALPHANUMERIC = Regex("[^A-Za-z0-9_-]")
+    const val HASH_BYTES = 6
   }
 }

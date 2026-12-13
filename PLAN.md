@@ -36,6 +36,19 @@ combination, so `NavParser` is written against the fixtures captured on this dev
 If the Maps notification proves unreadable, the fallback is an Accessibility-service reader that keeps
 Google Maps, not the OSM routing provider.
 
+### A4 - HUD icon resolution and visual redesign
+
+The 48x48 icon was upscaled 2x on the display, which made every diagonal a two-pixel staircase, and
+every band cleared itself to black before redrawing, which caused a visible flash per update.
+Amended to:
+
+- `ICON_CHUNK` carries a 96x96 1-bit bitmap (1152 bytes, seven chunks at MTU 185) and the firmware
+  draws it 1:1. Firmware rejects an icon whose chunk count does not add up to 1152 bytes, so an old
+  app cannot paint a truncated arrow.
+- Each band (distance, street, trip) renders into its own `GFXcanvas16` and is blitted once.
+- FreeSans fonts for distance and street; built-in font for the status and trip strips.
+- Fixed chrome: status strip with state and ETA, rounded icon frame, split distance number/unit.
+
 ## Decisions
 
 | Decision | Choice |
@@ -50,6 +63,7 @@ Google Maps, not the OSM routing provider.
 | INTERNET permission | Stripped at Phase 5 |
 | Signing | One project keystore signs debug and release |
 | Firmware deps | Pinned in `firmware/scooty_hud/sketch.yaml` |
+| Test deps | `junit` and `org.json`, test-scope only, never in the APK |
 | Navigation mode | Two-wheeler |
 | Rollout | One planned ride covering the maneuver matrix |
 
@@ -57,8 +71,8 @@ Google Maps, not the OSM routing provider.
 
 - [x] Phase 0 app built and installed
 - [ ] Phase 0 captures analysed, GO/NO-GO recorded
-- [ ] Phase 1 firmware
-- [ ] Phase 2 parser
+- [x] Phase 1 firmware
+- [x] Phase 2 parser
 - [ ] Phase 3 BLE link, end to end
 - [ ] Phase 4 background hardening
 - [ ] Phase 5 installation, release APK

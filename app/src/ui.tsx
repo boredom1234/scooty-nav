@@ -1,18 +1,24 @@
 import { ReactNode } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
-import { colors } from './theme';
+import { colors, fontSize, radius, space } from './theme';
 
 type ScreenProps = {
   title: string;
   subtitle: string;
+  right?: ReactNode;
   children: ReactNode;
 };
 
-export function Screen({ title, subtitle, children }: ScreenProps) {
+export function Screen({ title, subtitle, right, children }: ScreenProps) {
   return (
     <ScrollView style={styles.screen} contentContainerStyle={styles.screenContent}>
-      <Text style={styles.title}>{title}</Text>
-      <Text style={styles.subtitle}>{subtitle}</Text>
+      <View style={styles.header}>
+        <View style={styles.headerText}>
+          <Text style={styles.title}>{title}</Text>
+          <Text style={styles.subtitle}>{subtitle}</Text>
+        </View>
+        {right}
+      </View>
       {children}
     </ScrollView>
   );
@@ -27,27 +33,67 @@ export function Card({ title, children }: { title?: string; children: ReactNode 
   );
 }
 
-type StatusRowProps = { label: string; ok: boolean; value?: string };
+type Tone = 'neutral' | 'good' | 'warn' | 'bad';
 
-export function StatusRow({ label, ok, value }: StatusRowProps) {
+const toneColors: Record<Tone, { text: string; background: string }> = {
+  neutral: { text: colors.textMuted, background: colors.surfaceRaised },
+  good: { text: colors.accent, background: colors.accentDim },
+  warn: { text: colors.warning, background: colors.warningDim },
+  bad: { text: colors.danger, background: colors.dangerDim },
+};
+
+export function Pill({ label, tone = 'neutral' }: { label: string; tone?: Tone }) {
+  const palette = toneColors[tone];
   return (
-    <View style={styles.row}>
-      <View style={[styles.dot, { backgroundColor: ok ? colors.accent : colors.danger }]} />
-      <Text style={styles.rowLabel}>{label}</Text>
-      {value ? <Text style={styles.rowValue}>{value}</Text> : null}
+    <View style={[styles.pill, { backgroundColor: palette.background }]}>
+      <Text style={[styles.pillLabel, { color: palette.text }]}>{label}</Text>
     </View>
   );
 }
 
-type ButtonProps = { label: string; onPress: () => void };
+type RowProps = { label: string; value?: string; tone?: Tone };
 
-export function Button({ label, onPress }: ButtonProps) {
+export function Row({ label, value, tone = 'neutral' }: RowProps) {
+  const dotColor = tone === 'neutral' ? colors.textFaint : toneColors[tone].text;
+  return (
+    <View style={styles.row}>
+      <View style={[styles.dot, { backgroundColor: dotColor }]} />
+      <Text style={styles.rowLabel}>{label}</Text>
+      {value ? <Text style={[styles.rowValue, { color: dotColor }]}>{value}</Text> : null}
+    </View>
+  );
+}
+
+type ButtonProps = {
+  label: string;
+  onPress: () => void;
+  variant?: 'primary' | 'secondary' | 'danger';
+  disabled?: boolean;
+};
+
+export function Button({ label, onPress, variant = 'secondary', disabled = false }: ButtonProps) {
   return (
     <Pressable
       onPress={onPress}
-      style={({ pressed }) => [styles.button, pressed && styles.buttonPressed]}
+      disabled={disabled}
+      accessibilityRole="button"
+      style={({ pressed }) => [
+        styles.button,
+        variant === 'primary' && styles.buttonPrimary,
+        variant === 'danger' && styles.buttonDanger,
+        pressed && styles.buttonPressed,
+        disabled && styles.buttonDisabled,
+      ]}
     >
-      <Text style={styles.buttonLabel}>{label}</Text>
+      <Text
+        style={[
+          styles.buttonLabel,
+          variant === 'primary' && styles.buttonLabelPrimary,
+          variant === 'danger' && styles.buttonLabelDanger,
+        ]}
+      >
+        {label}
+      </Text>
     </Pressable>
   );
 }
@@ -58,68 +104,106 @@ const styles = StyleSheet.create({
     backgroundColor: colors.background,
   },
   screenContent: {
-    padding: 16,
-    paddingBottom: 32,
-    gap: 12,
+    padding: space.lg,
+    paddingBottom: space.xxl,
+    gap: space.md,
+  },
+  header: {
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    gap: space.md,
+    marginBottom: space.xs,
+  },
+  headerText: {
+    flex: 1,
   },
   title: {
     color: colors.text,
-    fontSize: 24,
+    fontSize: fontSize.title,
     fontWeight: '700',
+    letterSpacing: -0.2,
   },
   subtitle: {
-    color: colors.muted,
-    fontSize: 13,
-    marginBottom: 4,
+    color: colors.textMuted,
+    fontSize: fontSize.small,
+    marginTop: 2,
   },
   card: {
     backgroundColor: colors.surface,
     borderColor: colors.border,
     borderWidth: 1,
-    borderRadius: 12,
-    padding: 14,
-    gap: 10,
+    borderRadius: radius.lg,
+    padding: space.lg,
+    gap: space.md,
   },
   cardTitle: {
-    color: colors.muted,
-    fontSize: 11,
+    color: colors.textFaint,
+    fontSize: fontSize.label,
     fontWeight: '700',
-    letterSpacing: 1,
+    letterSpacing: 1.2,
+    textTransform: 'uppercase',
+  },
+  pill: {
+    borderRadius: radius.pill,
+    paddingHorizontal: space.md,
+    paddingVertical: 5,
+    alignSelf: 'flex-start',
+  },
+  pillLabel: {
+    fontSize: fontSize.label,
+    fontWeight: '700',
+    letterSpacing: 0.4,
     textTransform: 'uppercase',
   },
   row: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 8,
+    gap: space.sm,
   },
   dot: {
-    width: 8,
-    height: 8,
+    width: 7,
+    height: 7,
     borderRadius: 4,
   },
   rowLabel: {
     color: colors.text,
-    fontSize: 15,
+    fontSize: fontSize.body,
     flex: 1,
   },
   rowValue: {
-    color: colors.muted,
-    fontSize: 13,
+    fontSize: fontSize.small,
+    fontWeight: '600',
   },
   button: {
-    backgroundColor: colors.background,
     borderColor: colors.border,
     borderWidth: 1,
-    borderRadius: 10,
-    paddingVertical: 11,
+    borderRadius: radius.md,
+    paddingVertical: space.md,
+    paddingHorizontal: space.lg,
     alignItems: 'center',
   },
-  buttonPressed: {
+  buttonPrimary: {
+    backgroundColor: colors.accent,
     borderColor: colors.accent,
+  },
+  buttonDanger: {
+    borderColor: colors.danger,
+  },
+  buttonPressed: {
+    opacity: 0.7,
+  },
+  buttonDisabled: {
+    opacity: 0.4,
   },
   buttonLabel: {
     color: colors.text,
-    fontSize: 14,
-    fontWeight: '600',
+    fontSize: fontSize.small,
+    fontWeight: '700',
+  },
+  buttonLabelPrimary: {
+    color: colors.background,
+  },
+  buttonLabelDanger: {
+    color: colors.danger,
   },
 });

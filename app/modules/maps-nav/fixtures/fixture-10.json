@@ -1,0 +1,100 @@
+{
+  "recordedAt": 1797160834872,
+  "key": "0|com.google.android.apps.maps|1|null|10297",
+  "groupKey": "0|com.google.android.apps.maps|g:navigation_status_notification_group",
+  "category": "navigation",
+  "extras": {
+    "android.appInfo": {
+      "type": "android.content.pm.ApplicationInfo",
+      "value": "ApplicationInfo{ab67948 com.google.android.apps.maps}"
+    },
+    "android.colorized": {
+      "type": "java.lang.Boolean",
+      "value": true
+    },
+    "android.infoText": {
+      "type": "null",
+      "value": null
+    },
+    "android.largeIcon": {
+      "type": "null",
+      "value": null
+    },
+    "android.progress": {
+      "type": "java.lang.Integer",
+      "value": 0
+    },
+    "android.progressIndeterminate": {
+      "type": "java.lang.Boolean",
+      "value": false
+    },
+    "android.progressMax": {
+      "type": "java.lang.Integer",
+      "value": 0
+    },
+    "android.reduced.images": {
+      "type": "java.lang.Boolean",
+      "value": true
+    },
+    "android.remoteInputHistory": {
+      "type": "null",
+      "value": null
+    },
+    "android.shortCriticalText": {
+      "type": "null",
+      "value": null
+    },
+    "android.showChronometer": {
+      "type": "java.lang.Boolean",
+      "value": false
+    },
+    "android.showWhen": {
+      "type": "java.lang.Boolean",
+      "value": true
+    },
+    "android.subText": {
+      "type": "null",
+      "value": null
+    },
+    "android.text": {
+      "type": "null",
+      "value": null
+    },
+    "android.title": {
+      "type": "java.lang.String",
+      "value": "Starting navigation…"
+    },
+    "pde_enqueued_time_ms": {
+      "type": "java.lang.Long",
+      "value": 1797160834863
+    },
+    "pde_first_expanded_time_ms": {
+      "type": "java.lang.Long",
+      "value": 0
+    },
+    "pde_first_shown_time_ms": {
+      "type": "java.lang.Long",
+      "value": 0
+    },
+    "pde_noti_action_clicked_count": {
+      "type": "java.lang.Integer",
+      "value": 0
+    },
+    "pde_noti_clicked_count": {
+      "type": "java.lang.Integer",
+      "value": 0
+    },
+    "pde_noti_id": {
+      "type": "java.lang.Integer",
+      "value": 1
+    },
+    "pde_noti_pkg": {
+      "type": "java.lang.String",
+      "value": "com.google.android.apps.maps"
+    },
+    "pde_noti_tag": {
+      "type": "null",
+      "value": null
+    }
+  }
+}

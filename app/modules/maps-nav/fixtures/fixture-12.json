@@ -1,0 +1,235 @@
+{
+  "recordedAt": 1797160898763,
+  "key": "0|com.google.android.apps.maps|1|null|10297",
+  "groupKey": "0|com.google.android.apps.maps|g:navigation_status_notification_group",
+  "category": "navigation",
+  "extras": {
+    "android.appInfo": {
+      "type": "android.content.pm.ApplicationInfo",
+      "value": "ApplicationInfo{9c82cce com.google.android.apps.maps}"
+    },
+    "android.infoText": {
+      "type": "null",
+      "value": null
+    },
+    "android.largeIcon": {
+      "type": "android.graphics.drawable.Icon",
+      "value": {
+        "iconType": 1,
+        "image": {
+          "file": "img-28-android_largeIcon.png",
+          "width": 76,
+          "height": 76
+        }
+      }
+    },
+    "android.ongoingActivityNoti.actionType": {
+      "type": "java.lang.Integer",
+      "value": 1
+    },
+    "android.ongoingActivityNoti.chipBgColor": {
+      "type": "java.lang.Integer",
+      "value": -1
+    },
+    "android.ongoingActivityNoti.chipExpandedText": {
+      "type": "java.lang.String",
+      "value": "0 m"
+    },
+    "android.ongoingActivityNoti.chipIcon": {
+      "type": "android.graphics.drawable.Icon",
+      "value": {
+        "iconType": 1,
+        "image": {
+          "file": "img-28-android_ongoingActivityNoti_chipIcon.png",
+          "width": 126,
+          "height": 126
+        }
+      }
+    },
+    "android.ongoingActivityNoti.nowbarIcon": {
+      "type": "android.graphics.drawable.Icon",
+      "value": {
+        "iconType": 1,
+        "image": {
+          "file": "img-28-android_ongoingActivityNoti_nowbarIcon.png",
+          "width": 126,
+          "height": 126
+        }
+      }
+    },
+    "android.ongoingActivityNoti.nowbarPrimaryInfo": {
+      "type": "java.lang.String",
+      "value": "0 m"
+    },
+    "android.ongoingActivityNoti.nowbarSecondaryInfo": {
+      "type": "java.lang.String",
+      "value": "towards <STREET>"
+    },
+    "android.ongoingActivityNoti.primaryInfo": {
+      "type": "java.lang.String",
+      "value": "0 m"
+    },
+    "android.ongoingActivityNoti.secondIcon": {
+      "type": "android.graphics.drawable.Icon",
+      "value": {
+        "iconType": 1,
+        "image": {
+          "file": "img-28-android_ongoingActivityNoti_secondIcon.png",
+          "width": 126,
+          "height": 126
+        }
+      }
+    },
+    "android.ongoingActivityNoti.secondaryInfo": {
+      "type": "java.lang.String",
+      "value": "towards <STREET>"
+    },
+    "android.ongoingActivityNoti.style": {
+      "type": "java.lang.Integer",
+      "value": 1
+    },
+    "android.progress": {
+      "type": "java.lang.Integer",
+      "value": 0
+    },
+    "android.progressIndeterminate": {
+      "type": "java.lang.Boolean",
+      "value": false
+    },
+    "android.progressMax": {
+      "type": "java.lang.Integer",
+      "value": 2218
+    },
+    "android.progressPoints": {
+      "type": "java.util.ArrayList",
+      "value": []
+    },
+    "android.progressSegments": {
+      "type": "java.util.ArrayList",
+      "value": [
+        {
+          "type": "android.os.Bundle",
+          "value": {
+            "colorInt": {
+              "type": "java.lang.Integer",
+              "value": -15772673
+            },
+            "id": {
+              "type": "java.lang.Integer",
+              "value": 0
+            },
+            "length": {
+              "type": "java.lang.Integer",
+              "value": 1390
+            },
+            "semanticStyle": {
+              "type": "java.lang.Integer",
+              "value": 0
+            }
+          }
+        },
+        {
+          "type": "android.os.Bundle",
+          "value": {
+            "colorInt": {
+              "type": "java.lang.Integer",
+              "value": -24576
+            },
+            "id": {
+              "type": "java.lang.Integer",
+              "value": 0
+            },
+            "length": {
+              "type": "java.lang.Integer",
+              "value": 238
+            },
+            "semanticStyle": {
+              "type": "java.lang.Integer",
+              "value": 0
+            }
+          }
+        },
+        {
+          "type": "android.os.Bundle",
+          "value": {
+            "colorInt": {
+              "type": "java.lang.Integer",
+              "value": -15772673
+            },
+            "id": {
+              "type": "java.lang.Integer",
+              "value": 0
+            },
+            "length": {
+              "type": "java.lang.Integer",
+              "value": 590
+            },
+            "semanticStyle": {
+              "type": "java.lang.Integer",
+              "value": 0
+            }
+          }
+        }
+      ]
+    },
+    "android.progressTrackerIcon": {
+      "type": "android.graphics.drawable.Icon",
+      "value": {
+        "iconType": 2,
+        "image": {
+          "file": "img-28-android_progressTrackerIcon.png",
+          "width": 63,
+          "height": 63
+        }
+      }
+    },
+    "android.reduced.images": {
+      "type": "java.lang.Boolean",
+      "value": true
+    },
+    "android.remoteInputHistory": {
+      "type": "null",
+      "value": null
+    },
+    "android.requestPromotedOngoing": {
+      "type": "java.lang.Boolean",
+      "value": true
+    },
+    "android.shortCriticalText": {
+      "type": "java.lang.String",
+      "value": ""
+    },
+    "android.showChronometer": {
+      "type": "java.lang.Boolean",
+      "value": false
+    },
+    "android.showWhen": {
+      "type": "java.lang.Boolean",
+      "value": false
+    },
+    "android.styledByProgress": {
+      "type": "java.lang.Boolean",
+      "value": false
+    },
+    "android.subText": {
+      "type": "java.lang.String",
+      "value": "Arrive 5:00 pm"
+    },
+    "android.template": {
+      "type": "java.lang.String",
+      "value": "android.app.Notification$ProgressStyle"
+    },
+    "android.text": {
+      "type": "null",
+      "value": null
+    },
+    "android.title": {
+      "type": "android.text.SpannableString",
+      "value": "Head toward <STREET>"
+    },
+    "androidx.core.app.extra.COMPAT_TEMPLATE": {
+      "type": "java.lang.String",
+      "value": "androidx.core.app.NotificationCompat$ProgressStyle"
+    }
+  }
+}

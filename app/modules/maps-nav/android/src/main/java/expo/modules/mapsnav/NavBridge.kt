@@ -1,0 +1,140 @@
+package expo.modules.mapsnav
+
+import android.os.Build
+import android.os.Handler
+import android.os.Looper
+import android.os.SystemClock
+import java.util.Calendar
+
+class NavBridge(private val link: BleLink, private val log: NavLog) {
+  private val handler = Handler(Looper.getMainLooper())
+  private var latest: NavSnapshot? = null
+  private var lastSignature: String? = null
+  private var lastSentAt = 0L
+  private var lastTripAt = 0L
+  private var sentIconId = 0
+  private var flushScheduled = false
+  private var pinging = false
+
+  private val pingTask = object : Runnable {
+    override fun run() {
+      link.write(Protocol.ping())
+      handler.postDelayed(this, PING_INTERVAL_MS)
+    }
+  }
+
+  fun onSnapshot(snapshot: NavSnapshot) {
+    latest = snapshot
+    scheduleFlush()
+  }
+
+  fun onNavigationEnded() {
+    latest = null
+    lastSignature = null
+    link.write(Protocol.clear())
+    log.info(TAG, "navigation ended, CLEAR sent")
+  }
+
+  fun onLinkConnected() {
+    lastSignature = null
+    sentIconId = 0
+    lastTripAt = 0
+    link.write(Protocol.hello(Build.MODEL))
+    startPinging()
+    log.info(TAG, "link connected, HELLO sent")
+  }
+
+  fun onLinkDisconnected() {
+    stopPinging()
+    lastSignature = null
+    sentIconId = 0
+  }
+
+  private fun startPinging() {
+    if (pinging) return
+    pinging = true
+    handler.postDelayed(pingTask, PING_INTERVAL_MS)
+  }
+
+  private fun stopPinging() {
+    pinging = false
+    handler.removeCallbacks(pingTask)
+  }
+
+  private fun scheduleFlush() {
+    val wait = SEND_INTERVAL_MS - (SystemClock.elapsedRealtime() - lastSentAt)
+    if (wait <= 0) {
+      flush()
+      return
+    }
+    if (flushScheduled) return
+    flushScheduled = true
+    handler.postDelayed({
+      flushScheduled = false
+      flush()
+    }, wait)
+  }
+
+  private fun flush() {
+    val snapshot = latest ?: return
+    val signature = signatureOf(snapshot)
+    if (signature == lastSignature) return
+
+    val icon = snapshot.icon
+    if (icon != null && icon.id != sentIconId) {
+      val chunks = Protocol.iconChunks(icon, Protocol.iconChunkSize(link.mtu))
+      chunks.forEach { frame -> link.write(frame) }
+      sentIconId = icon.id
+      log.info(TAG, "icon ${icon.id} sent over ${chunks.size} chunks")
+    }
+
+    link.write(Protocol.navState(snapshot))
+    lastSignature = signature
+    lastSentAt = SystemClock.elapsedRealtime()
+    sendTripIfDue(snapshot)
+  }
+
+  private fun sendTripIfDue(snapshot: NavSnapshot) {
+    if (SystemClock.elapsedRealtime() - lastTripAt < TRIP_INTERVAL_MS) return
+    val trip = TripInfo(
+      remainingMinutes = minutesUntil(snapshot.eta),
+      remainingMeters = snapshot.remainingMeters,
+      eta = snapshot.eta
+    )
+    link.write(Protocol.trip(trip))
+    lastTripAt = SystemClock.elapsedRealtime()
+  }
+
+  private fun minutesUntil(eta: NavSnapshot.Eta?): Int? {
+    if (eta == null) return null
+    val now = Calendar.getInstance()
+    val nowMinutes = now.get(Calendar.HOUR_OF_DAY) * 60 + now.get(Calendar.MINUTE)
+    val etaMinutes = eta.hour * 60 + eta.minute
+    val difference = etaMinutes - nowMinutes
+    return when {
+      difference in 0..MAX_TRIP_MINUTES -> difference
+      difference < 0 -> difference + MINUTES_PER_DAY
+      else -> null
+    }
+  }
+
+  private fun signatureOf(snapshot: NavSnapshot): String = listOf(
+    snapshot.state,
+    snapshot.distanceText,
+    snapshot.street,
+    snapshot.instruction,
+    snapshot.eta?.hour,
+    snapshot.eta?.minute,
+    snapshot.remainingMeters,
+    snapshot.icon?.id
+  ).joinToString("|")
+
+  private companion object {
+    const val TAG = "bridge"
+    const val SEND_INTERVAL_MS = 250L
+    const val TRIP_INTERVAL_MS = 5_000L
+    const val PING_INTERVAL_MS = 2_000L
+    const val MAX_TRIP_MINUTES = 24 * 60
+    const val MINUTES_PER_DAY = 24 * 60
+  }
+}

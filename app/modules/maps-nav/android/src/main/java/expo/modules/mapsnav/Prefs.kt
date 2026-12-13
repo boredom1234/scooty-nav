@@ -17,11 +17,16 @@ class Prefs(context: Context) {
     get() = prefs.getString(KEY_DEVICE_ADDRESS, null)
     set(value) = prefs.edit().putString(KEY_DEVICE_ADDRESS, value).apply()
 
+  var deviceName: String?
+    get() = prefs.getString(KEY_DEVICE_NAME, null)
+    set(value) = prefs.edit().putString(KEY_DEVICE_NAME, value).apply()
+
   private fun isDebuggable(): Boolean =
     (appContext.applicationInfo.flags and ApplicationInfo.FLAG_DEBUGGABLE) != 0
 
   private companion object {
     const val KEY_CAPTURE_ENABLED = "captureEnabled"
     const val KEY_DEVICE_ADDRESS = "deviceAddress"
+    const val KEY_DEVICE_NAME = "deviceName"
   }
 }

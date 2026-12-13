@@ -1,9 +1,12 @@
 package expo.modules.mapsnav
 
+import android.Manifest
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
+import android.content.pm.PackageManager
 import android.net.Uri
+import android.os.Build
 import android.os.PowerManager
 import android.provider.Settings
 import expo.modules.kotlin.exception.Exceptions
@@ -16,17 +19,35 @@ class MapsNavModule : Module() {
 
   override fun definition() = ModuleDefinition {
     Name("MapsNav")
-    Events("onScanResult", "onLinkState", "onNavState", "onError")
+    Events(
+      NavController.EVENT_SCAN_RESULT,
+      NavController.EVENT_LINK_STATE,
+      NavController.EVENT_NAV_STATE,
+      NavController.EVENT_ERROR
+    )
+
+    OnCreate {
+      appContext.reactContext?.let { reactContext -> NavController.initialize(reactContext) }
+      NavEvents.bind { name, payload -> sendEvent(name, payload) }
+    }
+
+    OnDestroy {
+      NavEvents.unbind()
+    }
 
     AsyncFunction("getSetupState") {
-      val recorder = CaptureRecorder(context)
+      NavController.initialize(context)
       mapOf(
         "notificationAccess" to hasNotificationAccess(),
         "batteryUnrestricted" to isBatteryUnrestricted(),
         "captureEnabled" to Prefs(context).captureEnabled,
-        "recordCount" to recorder.recordCount(),
-        "lastCaptureAt" to recorder.lastCaptureAt(),
-        "captureDirectory" to recorder.directoryPath()
+        "recordCount" to Captures.recordCount(context),
+        "lastCaptureAt" to Captures.lastCaptureAt(context),
+        "captureDirectory" to Captures.path(context),
+        "bluetoothPermission" to NavController.hasBluetoothPermissions(),
+        "linkState" to NavController.linkState(),
+        "deviceAddress" to NavController.savedDeviceAddress(),
+        "deviceName" to NavController.savedDeviceName()
       )
     }
 
@@ -48,19 +69,64 @@ class MapsNavModule : Module() {
       )
     }
 
+    AsyncFunction("requestBluetoothPermissions") {
+      requestBluetoothPermissions()
+    }
+
     AsyncFunction("setCapture") { enabled: Boolean ->
       Prefs(context).captureEnabled = enabled
     }
 
     AsyncFunction("exportCapture") {
-      "adb pull ${CaptureRecorder(context).directoryPath()}"
+      "adb pull ${Captures.path(context)}"
     }
 
-    AsyncFunction("startScan") {}
-    AsyncFunction("stopScan") {}
-    AsyncFunction("selectDevice") { _: String -> }
-    AsyncFunction("forgetDevice") {}
-    AsyncFunction("sendTestFrame") { _: String -> }
+    AsyncFunction("exportLogs") {
+      "adb pull ${NavController.logFilePath()}"
+    }
+
+    AsyncFunction("getLogs") {
+      NavController.logs()
+    }
+
+    AsyncFunction("clearLogs") {
+      NavController.clearLogs()
+    }
+
+    AsyncFunction("startScan") {
+      NavController.startScan()
+    }
+
+    AsyncFunction("stopScan") {
+      NavController.stopScan()
+    }
+
+    AsyncFunction("selectDevice") { address: String ->
+      NavController.selectDevice(address)
+    }
+
+    AsyncFunction("forgetDevice") {
+      NavController.forgetDevice()
+    }
+
+    AsyncFunction("sendTestFrame") { kind: String ->
+      NavController.sendTestFrame(kind)
+    }
+  }
+
+  private fun requestBluetoothPermissions(): Boolean {
+    if (NavController.hasBluetoothPermissions()) return true
+    if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S) return true
+
+    val activity = appContext.currentActivity ?: return false
+    val missing = listOf(Manifest.permission.BLUETOOTH_SCAN, Manifest.permission.BLUETOOTH_CONNECT)
+      .filter { permission -> context.checkSelfPermission(permission) != PackageManager.PERMISSION_GRANTED }
+    if (missing.isEmpty()) return true
+
+    activity.runOnUiThread {
+      activity.requestPermissions(missing.toTypedArray(), BLUETOOTH_PERMISSION_REQUEST)
+    }
+    return false
   }
 
   private fun launchIntent(intent: Intent) {
@@ -84,5 +150,9 @@ class MapsNavModule : Module() {
   private fun isBatteryUnrestricted(): Boolean {
     val powerManager = context.getSystemService(Context.POWER_SERVICE) as PowerManager
     return powerManager.isIgnoringBatteryOptimizations(context.packageName)
+  }
+
+  private companion object {
+    const val BLUETOOTH_PERMISSION_REQUEST = 0x5C00
   }
 }

@@ -47,10 +47,10 @@ Longest possible frame is 79 bytes.
 | total | u8 | total chunk count |
 | payload | bytes | slice of the bitmap |
 
-The image is 48x48, 1 bit per pixel, row-major, MSB first, 1 means lit: 288 bytes.
-At MTU 185 a chunk carries 178 bytes, so an icon takes two chunks.
+The image is 96x96, 1 bit per pixel, row-major, MSB first, 1 means lit: 1152 bytes.
+At MTU 185 a chunk carries 178 bytes, so an icon takes seven chunks.
 The phone sends all chunks of a new icon before the NAV_STATE that references it.
-The ESP32 caches the last icon.
+The ESP32 caches the last icon and rejects an icon whose chunk count does not add up to 1152 bytes.
 
 ### `0x04` CLEAR
 
@@ -76,6 +76,10 @@ No payload. Sent every 2 s.
 - The firmware shows `STALE` after 6 s without any frame from the phone.
 - If the granted MTU is below 185 the phone truncates `street` and uses smaller icon chunks.
 - One GATT write in flight at a time.
+- Google Maps emits typographic characters inside its text. Before encoding, the phone folds
+  `U+00A0` and `U+202F` to a space, `U+00B7` and `U+2022` to `-`, `U+2013` and `U+2014` to `-`,
+  `U+2026` to `.` and curly quotes to their ASCII form. Any remaining non-ASCII character becomes
+  `?`, which is what the firmware's built-in font can render.
 
 ## Golden frames
 

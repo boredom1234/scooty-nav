@@ -49,6 +49,12 @@ class ProtocolTest {
   }
 
   @Test
+  fun `ota frame carries the action`() {
+    assertEquals("08 01", hex(Protocol.ota(true)))
+    assertEquals("08 00", hex(Protocol.ota(false)))
+  }
+
+  @Test
   fun `clear and ping are single byte frames`() {
     assertEquals("04", hex(Protocol.clear()))
     assertEquals("06", hex(Protocol.ping()))

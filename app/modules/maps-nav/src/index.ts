@@ -81,6 +81,7 @@ type MapsNavApi = {
   forgetDevice(): Promise<void>;
   setDisplayFlipped(flipped: boolean): Promise<void>;
   setLightTheme(light: boolean): Promise<void>;
+  setOtaMode(enabled: boolean): Promise<void>;
   sendTestFrame(kind: TestFrameKind): Promise<boolean>;
   addListener(event: 'onLinkState', listener: (payload: LinkStateEvent) => void): EventSubscription;
   addListener(event: 'onScanResult', listener: (payload: ScanResult) => void): EventSubscription;

@@ -99,6 +99,12 @@ object NavController {
 
   fun lightTheme(): Boolean = if (ready) prefs.lightTheme else false
 
+  fun setOtaMode(enabled: Boolean) {
+    if (!ready) return
+    bridge.sendOta(enabled)
+    log.info(TAG, "ota mode $enabled")
+  }
+
   fun logs(): List<Map<String, Any>> = if (ready) log.snapshot() else emptyList()
 
   fun clearLogs() {

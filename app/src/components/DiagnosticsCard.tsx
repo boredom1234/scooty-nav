@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Pressable, StyleSheet, Switch, Text, View } from 'react-native';
+import { Linking, Pressable, StyleSheet, Switch, Text, View } from 'react-native';
 import MapsNav, { SetupState, TestFrameKind } from '../../modules/maps-nav/src/index';
 import { colors, monospace, radius, space, type } from '../theme';
 import { Button, Card } from '../ui';
@@ -17,6 +17,8 @@ const TEST_FRAMES: { kind: TestFrameKind; label: string }[] = [
   { kind: 'reroute', label: 'Reroute' },
   { kind: 'arrive', label: 'Arrive' },
 ];
+
+const FIRMWARE_RELEASE_URL = 'https://github.com/boredom1234/scooty-nav/releases/latest';
 
 const MANEUVERS = [
   'Straight',
@@ -37,6 +39,7 @@ type Props = { state: SetupState | null; refresh: () => Promise<void> };
 export function DiagnosticsCard({ state, refresh }: Props) {
   const [commands, setCommands] = useState({ capture: '', logs: '' });
   const [covered, setCovered] = useState<string[]>([]);
+  const connected = state?.linkState === 'connected';
 
   useEffect(() => {
     Promise.all([MapsNav.exportCapture(), MapsNav.exportLogs()])
@@ -55,6 +58,10 @@ export function DiagnosticsCard({ state, refresh }: Props) {
         ? previous.filter((item) => item !== maneuver)
         : [...previous, maneuver]
     );
+  }
+
+  function openFirmwareRelease() {
+    Linking.openURL(FIRMWARE_RELEASE_URL);
   }
 
   return (
@@ -92,6 +99,27 @@ export function DiagnosticsCard({ state, refresh }: Props) {
         <Text style={styles.command} selectable>
           {commands.logs}
         </Text>
+      </Card>
+
+      <Card title="Firmware update">
+        <Text style={styles.body}>
+          Download the firmware first, then enable OTA mode and join the HUD network.
+        </Text>
+        <Button label="Download firmware" onPress={openFirmwareRelease} />
+        <Button
+          label="Enable OTA mode"
+          variant="primary"
+          disabled={!connected}
+          onPress={() => MapsNav.setOtaMode(true)}
+        />
+        <Button
+          label="Cancel OTA mode"
+          disabled={!connected}
+          onPress={() => MapsNav.setOtaMode(false)}
+        />
+        {connected ? null : <Text style={styles.meta}>Connect the HUD first.</Text>}
+        <Text style={styles.meta}>Wi-Fi ScootyHUD-OTA · http://192.168.4.1</Text>
+        <Text style={styles.meta}>Turn mobile data off if the page does not open.</Text>
       </Card>
 
       <Card title={`Ride checklist ${covered.length}/${MANEUVERS.length}`}>

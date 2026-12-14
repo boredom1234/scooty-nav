@@ -14,12 +14,15 @@ object Protocol {
   private const val TYPE_HELLO = 0x05
   private const val TYPE_PING = 0x06
   private const val TYPE_SETTINGS = 0x07
+  private const val TYPE_OTA = 0x08
 
   private const val FLAG_NAVIGATING = 0x01
   private const val FLAG_REROUTING = 0x02
   private const val FLAG_ARRIVED = 0x04
   private const val FLAG_FLIPPED = 0x01
   private const val FLAG_LIGHT_THEME = 0x02
+  private const val OTA_START = 1
+  private const val OTA_CANCEL = 0
 
   private const val UNKNOWN_DISTANCE = 0xFFFFFFFFL
   private const val UNKNOWN_REMAINING = 0xFFFFFFFFL
@@ -94,6 +97,9 @@ object Protocol {
     val flags = (if (flipped) FLAG_FLIPPED else 0) or (if (lightTheme) FLAG_LIGHT_THEME else 0)
     return byteArrayOf(TYPE_SETTINGS.toByte(), flags.toByte())
   }
+
+  fun ota(start: Boolean): ByteArray =
+    byteArrayOf(TYPE_OTA.toByte(), (if (start) OTA_START else OTA_CANCEL).toByte())
 
   fun iconChunkSize(mtu: Int): Int = (mtu - 3 - 4).coerceAtLeast(MIN_CHUNK_BYTES)
 

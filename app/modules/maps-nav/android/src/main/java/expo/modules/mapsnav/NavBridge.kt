@@ -68,6 +68,10 @@ class NavBridge(private val link: BleLink, private val log: NavLog) {
     if (link.state == LinkState.CONNECTED) link.write(Protocol.settings(displayFlipped, lightTheme))
   }
 
+  fun sendOta(start: Boolean) {
+    link.write(Protocol.ota(start))
+  }
+
   fun onLinkDisconnected() {
     stopTimers()
     lastSignature = null

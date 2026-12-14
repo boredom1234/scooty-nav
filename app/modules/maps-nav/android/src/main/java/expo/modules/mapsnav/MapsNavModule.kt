@@ -124,6 +124,10 @@ class MapsNavModule : Module() {
       NavController.setLightTheme(light)
     }
 
+    AsyncFunction("setOtaMode") { enabled: Boolean ->
+      NavController.setOtaMode(enabled)
+    }
+
     AsyncFunction("sendTestFrame") { kind: String ->
       NavController.sendTestFrame(kind)
     }

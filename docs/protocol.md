@@ -75,10 +75,10 @@ No payload. Sent every 2 s.
 
 | Field | Type | Notes |
 | --- | --- | --- |
-| flags | u8 | bit0: display flipped 180 degrees |
+| flags | u8 | bit0: display flipped 180 degrees, bit1: light theme |
 
-Sent after `HELLO` and whenever the rider changes the orientation in the app. The ESP32 stores the
-flag and applies it on the next boot.
+Sent after `HELLO` and whenever the rider changes orientation or theme in the app. The ESP32 stores
+both flags and applies them on the next boot. Unknown bits are ignored.
 ## Rules
 
 - The firmware ignores malformed frames and never crashes.
@@ -113,6 +113,9 @@ PING
 
 SETTINGS, display flipped
 07 01
+
+SETTINGS, light theme
+07 02
 ```
 
 ## Distance colours

@@ -55,6 +55,14 @@ The display can be mounted either way up. A `0x07 SETTINGS` frame carries a flip
 applies `setRotation(2)`, stores the flag in NVS, and the phone re-sends it on every reconnect. The
 setting is also stored in the app so both sides always agree.
 
+### A6 - Display theme
+
+The dark palette spends most of the backlight on the background, which is unreadable in daylight. A
+second bit in `0x07 SETTINGS` selects a light palette: paper background, ink text and a near-black
+arrow. Both themes keep the same layout and the same distance thresholds. The flag is stored in NVS,
+re-sent on every reconnect, and exposed as **Light display** in the app. Older firmware ignores the
+bit and stays dark.
+
 ## Decisions
 
 | Decision | Choice |

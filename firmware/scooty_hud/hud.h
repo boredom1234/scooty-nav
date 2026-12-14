@@ -14,6 +14,18 @@ struct Marquee {
   bool holding = false;
 };
 
+struct Palette {
+  uint16_t canvas;
+  uint16_t ink;
+  uint16_t body;
+  uint16_t muted;
+  uint16_t faint;
+  uint16_t accent;
+  uint16_t icon;
+  uint16_t warning;
+  uint16_t danger;
+};
+
 class Hud {
  public:
   explicit Hud(Adafruit_ST7735& display);
@@ -29,6 +41,7 @@ class Hud {
   void render();
   void showCalibration();
   void setFlipped(bool flipped);
+  void setLightTheme(bool light);
   bool flipped() const { return flipped_; }
 
  private:
@@ -49,6 +62,7 @@ class Hud {
   uint16_t distanceColor() const;
   bool distanceChanged(const NavFrame& frame) const;
   bool streetChanged(const NavFrame& frame) const;
+  const Palette& palette() const;
 
   Adafruit_ST7735& display_;
   GFXcanvas16 iconCanvas_;
@@ -81,6 +95,7 @@ class Hud {
   Marquee streetMarquee_;
   bool calibration_ = false;
   bool flipped_ = false;
+  bool lightTheme_ = false;
 };
 
 }  // namespace scooty

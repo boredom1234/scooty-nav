@@ -79,10 +79,14 @@ void applyFrame() {
       hud.markAlive(millis());
       break;
     case scooty::kFrameSettings: {
-      const bool flipped = (parser.settingsFlags() & 0x01) != 0;
+      const uint8_t flags = parser.settingsFlags();
+      const bool flipped = (flags & 0x01) != 0;
+      const bool light = (flags & 0x02) != 0;
       hud.setFlipped(flipped);
+      hud.setLightTheme(light);
       settings.putBool("flip", flipped);
-      Serial.printf("settings flip=%d\n", flipped ? 1 : 0);
+      settings.putBool("light", light);
+      Serial.printf("settings flip=%d light=%d\n", flipped ? 1 : 0, light ? 1 : 0);
       break;
     }
   }
@@ -223,6 +227,7 @@ void setup() {
   settings.begin("scooty", false);
   hud.begin();
   hud.setFlipped(settings.getBool("flip", false));
+  hud.setLightTheme(settings.getBool("light", false));
   frameQueue = xQueueCreate(kQueueDepth, sizeof(FramePacket));
   startBluetooth();
 

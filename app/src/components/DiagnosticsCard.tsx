@@ -1,8 +1,8 @@
 import { useEffect, useState } from 'react';
-import { Linking, Pressable, StyleSheet, Switch, Text, View } from 'react-native';
+import { Linking, Pressable, StyleSheet, Text, View } from 'react-native';
 import MapsNav, { SetupState, TestFrameKind } from '../../modules/maps-nav/src/index';
 import { colors, monospace, radius, space, type } from '../theme';
-import { Button, Card } from '../ui';
+import { Button, Card, ToggleRow } from '../ui';
 
 const TEST_FRAMES: { kind: TestFrameKind; label: string }[] = [
   { kind: 'straight', label: 'Straight' },
@@ -93,16 +93,11 @@ export function DiagnosticsCard({ state, refresh }: Props) {
       </Card>
 
       <Card title="Capture">
-        <View style={styles.switchRow}>
-          <Text style={styles.switchLabel}>Record Maps notifications</Text>
-          <Switch
-            accessibilityLabel="Record Maps notifications"
-            value={state?.captureEnabled ?? false}
-            onValueChange={toggleCapture}
-            trackColor={{ false: colors.line, true: colors.accent }}
-            thumbColor={colors.ink}
-          />
-        </View>
+        <ToggleRow
+          label="Record Maps notifications"
+          value={state?.captureEnabled ?? false}
+          onChange={toggleCapture}
+        />
         <Text style={styles.meta}>
           {state?.recordCount ?? 0} records · last{' '}
           {state?.lastCaptureAt ? new Date(state.lastCaptureAt).toLocaleTimeString() : 'never'}
@@ -183,18 +178,6 @@ const styles = StyleSheet.create({
   gridItem: {
     width: '47%',
     flexGrow: 1,
-  },
-  switchRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    gap: space.sm,
-    minHeight: 44,
-  },
-  switchLabel: {
-    flex: 1,
-    color: colors.ink,
-    ...type.body,
   },
   command: {
     color: colors.faint,

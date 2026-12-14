@@ -1,5 +1,5 @@
 import { ReactNode } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, Switch, Text, View } from 'react-native';
 import { colors, gutter, radius, space, type } from './theme';
 
 type ScreenProps = {
@@ -82,6 +82,34 @@ export function Row({ label, value, tone = 'neutral', onPress }: RowProps) {
       style={({ pressed }) => [styles.rowPressable, pressed && styles.pressed]}
     >
       {content}
+    </Pressable>
+  );
+}
+
+type ToggleRowProps = {
+  label: string;
+  value: boolean;
+  onChange: (next: boolean) => void;
+};
+
+export function ToggleRow({ label, value, onChange }: ToggleRowProps) {
+  return (
+    <Pressable
+      onPress={() => onChange(!value)}
+      accessibilityRole="switch"
+      accessibilityLabel={label}
+      accessibilityState={{ checked: value }}
+      style={({ pressed }) => [styles.toggleRow, pressed && styles.pressed]}
+    >
+      <Text style={styles.toggleLabel}>{label}</Text>
+      <View pointerEvents="none" importantForAccessibility="no-hide-descendants">
+        <Switch
+          value={value}
+          onValueChange={onChange}
+          trackColor={{ false: colors.line, true: colors.accent }}
+          thumbColor={colors.ink}
+        />
+      </View>
     </Pressable>
   );
 }
@@ -223,6 +251,18 @@ const styles = StyleSheet.create({
     color: colors.faint,
     fontSize: 20,
     lineHeight: 22,
+  },
+  toggleRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: space.xs,
+    minHeight: 44,
+  },
+  toggleLabel: {
+    flex: 1,
+    color: colors.ink,
+    ...type.body,
   },
   button: {
     borderColor: colors.lineStrong,

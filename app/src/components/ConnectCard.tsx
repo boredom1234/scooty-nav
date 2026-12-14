@@ -1,8 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
-import { Alert, StyleSheet, Switch, Text, View } from 'react-native';
+import { Alert, StyleSheet, Text, View } from 'react-native';
 import MapsNav, { ScanResult, SetupState } from '../../modules/maps-nav/src/index';
 import { colors, space, type } from '../theme';
-import { Button, Card, Pill, Row } from '../ui';
+import { Button, Card, Pill, Row, ToggleRow } from '../ui';
 
 type Props = { state: SetupState; refresh: () => Promise<void> };
 type ScanPhase = 'idle' | 'scanning' | 'empty';
@@ -197,27 +197,6 @@ export function ConnectCard({ state, refresh }: Props) {
   );
 }
 
-type ToggleRowProps = {
-  label: string;
-  value: boolean;
-  onChange: (next: boolean) => void;
-};
-
-function ToggleRow({ label, value, onChange }: ToggleRowProps) {
-  return (
-    <View style={styles.toggleRow}>
-      <Text style={styles.toggleLabel}>{label}</Text>
-      <Switch
-        accessibilityLabel={label}
-        value={value}
-        onValueChange={onChange}
-        trackColor={{ false: colors.line, true: colors.accent }}
-        thumbColor={colors.ink}
-      />
-    </View>
-  );
-}
-
 function mergeDevice(devices: ScanResult[], device: ScanResult): ScanResult[] {
   const others = devices.filter((item) => item.address !== device.address);
   return [...others, device].sort((left, right) => right.rssi - left.rssi).slice(0, 8);
@@ -254,17 +233,5 @@ const styles = StyleSheet.create({
   },
   list: {
     paddingTop: space.xxs,
-  },
-  toggleRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    gap: space.xs,
-    minHeight: 44,
-  },
-  toggleLabel: {
-    flex: 1,
-    color: colors.ink,
-    ...type.body,
   },
 });

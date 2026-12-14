@@ -8,6 +8,8 @@ released together under one tag.
 
 ## [Unreleased]
 
+## [1.0.1] - 2026-12-14
+
 ### Changed
 
 - Hero distance in the app is set in Newsreader, with tabular numerals for distance, ETA and

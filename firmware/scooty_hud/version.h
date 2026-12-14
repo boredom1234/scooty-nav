@@ -2,6 +2,6 @@
 
 namespace scooty {
 
-constexpr char kFirmwareVersion[] = "1.0.0";
+constexpr char kFirmwareVersion[] = "1.0.1";
 
 }

@@ -8,6 +8,7 @@
     "userInterfaceStyle": "dark",
     "android": {
       "package": "io.github.boredom1234.scootynav",
+      "versionCode": 1,
       "adaptiveIcon": {
         "backgroundColor": "#1A1A19",
         "foregroundImage": "./assets/android-icon-foreground.png",

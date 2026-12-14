@@ -60,6 +60,8 @@ firmware/scooty_hud/
   version.h                   firmware version string
   test_glyphs.h/.cpp          dev-only maneuver glyphs for the simulator
 tools/                        redact-captures.mjs, ble-smoke.py
+CHANGELOG.md                  release notes, Keep a Changelog format
+.github/workflows/ci.yml      app type check and unit tests
 ```
 
 ## App
@@ -113,6 +115,35 @@ arduino-cli monitor -p COM3 --config baudrate=115200
 2. Update `Protocol.kt` and `protocol.cpp` in the same commit.
 3. Bump the version byte in `HELLO` for breaking changes.
 4. Add or update a test in `app/modules/maps-nav/android/src/test/`.
+
+## Versioning and releases
+
+One SemVer tag covers both sides: `vMAJOR.MINOR.PATCH`.
+
+- App version: `app/app.json` `expo.version`, with `expo.android.versionCode` increasing by one on
+  every release and never reused. Keep `app/package.json` on the same version.
+- Firmware version: `firmware/scooty_hud/version.h`, equal to the tag.
+- `CHANGELOG.md` follows Keep a Changelog. Add entries under `[Unreleased]` while working, then move
+  them into the new version and date when releasing.
+- MAJOR for a breaking change, MINOR for a feature, PATCH for a fix. The `HELLO` version byte still
+  changes only for breaking wire changes.
+
+Release checklist:
+
+```powershell
+cd app
+npx tsc --noEmit
+npx expo prebuild -p android --no-install
+cd android
+.\gradlew.bat :app:assembleRelease
+
+cd ..\..
+arduino-cli compile --fqbn esp32:esp32:esp32s3:PartitionScheme=no_fs --output-dir dist firmware/scooty_hud
+
+gh release create vX.Y.Z --verify-tag --title vX.Y.Z --notes-file release-notes.md dist\scootynav-X.Y.Z.apk dist\scooty_hud-X.Y.Z.bin
+```
+
+The OTA `.bin` must be built with `PartitionScheme=no_fs`; the default scheme cannot receive it.
 
 ## Common tasks
 

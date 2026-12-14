@@ -91,10 +91,23 @@ tap the three dot menu, choose **Allow restricted settings**, then try again.
 ## Firmware
 
 ```powershell
-arduino-cli compile --fqbn esp32:esp32:esp32s3 firmware/scooty_hud
-arduino-cli upload  -p COM3 --fqbn esp32:esp32:esp32s3 firmware/scooty_hud
+arduino-cli compile --fqbn esp32:esp32:esp32s3:PartitionScheme=no_fs firmware/scooty_hud
+arduino-cli upload  -p COM3 --fqbn esp32:esp32:esp32s3:PartitionScheme=no_fs firmware/scooty_hud
 arduino-cli monitor -p COM3 --config baudrate=115200
 ```
+
+The `no_fs` scheme gives two 2 MB app slots. It must be flashed once over USB; after that the device
+can update itself over Wi-Fi.
+
+### Firmware updates over Wi-Fi
+
+1. Download the `.bin` from the GitHub releases page, before joining the HUD network.
+2. In the app, open **Diagnostics → Firmware update** and tap **Enable OTA mode**.
+3. Join `ScootyHUD-OTA` on the phone and open `http://192.168.4.1`.
+4. Choose the `.bin` and upload. The HUD restarts when it finishes.
+
+The access point is open and turns itself off after three minutes. Turn mobile data off if the page
+does not load.
 
 Library versions are pinned in `firmware/scooty_hud/sketch.yaml`.
 
@@ -115,8 +128,8 @@ Serial commands, for testing without the phone:
 Service `6c8f0001-7a5b-4c3d-9e21-5b1f0a7d4e10`, characteristic
 `6c8f0002-7a5b-4c3d-9e21-5b1f0a7d4e10`, device name `ScootyHUD`.
 
-Frame types: `NAV_STATE`, `TRIP`, `ICON_CHUNK`, `CLEAR`, `HELLO`, `PING`, `SETTINGS`. The full byte
-layout and golden frames are in [`docs/protocol.md`](docs/protocol.md).
+Frame types: `NAV_STATE`, `TRIP`, `ICON_CHUNK`, `CLEAR`, `HELLO`, `PING`, `SETTINGS`, `OTA`. The full
+byte layout and golden frames are in [`docs/protocol.md`](docs/protocol.md).
 
 ## Diagnostics
 

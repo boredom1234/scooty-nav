@@ -56,6 +56,8 @@ firmware/scooty_hud/
   scooty_hud.ino              BLE setup, frame queue, serial commands
   protocol.h/.cpp             bounds-checked frame parser
   hud.h/.cpp                  layout, marquee, icons, states
+  ota.h/.cpp                  Wi-Fi access point and web updater
+  version.h                   firmware version string
   test_glyphs.h/.cpp          dev-only maneuver glyphs for the simulator
 tools/                        redact-captures.mjs, ble-smoke.py
 ```
@@ -100,8 +102,8 @@ adb install -r app\build\outputs\apk\release\app-release.apk
   Real navigation icons come from Google Maps as bitmaps.
 
 ```powershell
-arduino-cli compile --fqbn esp32:esp32:esp32s3 firmware/scooty_hud
-arduino-cli upload  -p COM3 --fqbn esp32:esp32:esp32s3 firmware/scooty_hud
+arduino-cli compile --fqbn esp32:esp32:esp32s3:PartitionScheme=no_fs firmware/scooty_hud
+arduino-cli upload  -p COM3 --fqbn esp32:esp32:esp32s3:PartitionScheme=no_fs firmware/scooty_hud
 arduino-cli monitor -p COM3 --config baudrate=115200
 ```
 

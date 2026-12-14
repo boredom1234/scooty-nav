@@ -40,6 +40,8 @@ bool FrameParser::parse(const uint8_t* data, size_t length) {
       return true;
     case kFrameSettings:
       return parseSettings(data, length);
+    case kFrameOta:
+      return parseOta(data, length);
     default:
       return false;
   }
@@ -99,6 +101,13 @@ bool FrameParser::parseSettings(const uint8_t* data, size_t length) {
   settingsFlags_ = data[1];
   type_ = kFrameSettings;
   return true;
+}
+
+bool FrameParser::parseOta(const uint8_t* data, size_t length) {
+  if (length < 2) return false;
+  otaAction_ = data[1];
+  type_ = kFrameOta;
+  return otaAction_ <= 1;
 }
 
 bool FrameParser::parseHello(const uint8_t* data, size_t length) {

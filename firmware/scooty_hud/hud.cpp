@@ -232,6 +232,7 @@ void Hud::applyIconChunk(const IconChunkFrame& chunk) {
 
 void Hud::tick(uint32_t nowMs) {
   nowMs_ = nowMs;
+  if (otaActive_) return;
   setScreen(screenFor(nowMs));
 
   if (screen_ != Screen::Navigating && screen_ != Screen::Rerouting && screen_ != Screen::Arrived) {
@@ -243,6 +244,10 @@ void Hud::tick(uint32_t nowMs) {
 }
 
 void Hud::render() {
+  if (otaActive_) {
+    if (otaDirty_) drawOta();
+    return;
+  }
   if (calibration_) return;
   if (fullRedraw_) {
     fullRedraw_ = false;
@@ -515,6 +520,32 @@ void Hud::drawStreet() {
   streetDirty_ = false;
 }
 
+void Hud::drawOta() {
+  display_.fillScreen(palette().canvas);
+
+  drawTextCentered(display_, &FreeSans9pt7b, "OTA MODE", 8, 16, palette().accent);
+  drawTextCentered(display_, nullptr, otaVersion_, 28, 12, palette().muted);
+  drawTextCentered(display_, nullptr, otaApName_, 46, 12, palette().ink);
+  drawTextCentered(display_, nullptr, otaAddress_, 60, 12, palette().body);
+
+  const char* status = "waiting for upload";
+  if (otaPhase_ == OtaPhase::Uploading) status = "uploading";
+  else if (otaPhase_ == OtaPhase::Failed) status = "upload failed";
+  drawTextCentered(display_, nullptr, status, 82, 12, palette().muted);
+
+  const int16_t barX = 14;
+  const int16_t barY = 106;
+  const int16_t barWidth = 100;
+  const int16_t barHeight = 10;
+  display_.drawRect(barX, barY, barWidth, barHeight, palette().faint);
+  if (otaProgress_ > 0) {
+    const int16_t fill = (barWidth - 4) * otaProgress_ / 100;
+    display_.fillRect(barX + 2, barY + 2, fill, barHeight - 4, palette().accent);
+  }
+
+  otaDirty_ = false;
+}
+
 void Hud::setFlipped(bool flipped) {
   if (flipped_ == flipped) return;
   flipped_ = flipped;
@@ -525,6 +556,30 @@ void Hud::setFlipped(bool flipped) {
 void Hud::setLightTheme(bool light) {
   if (lightTheme_ == light) return;
   lightTheme_ = light;
+  fullRedraw_ = true;
+}
+
+void Hud::showOta(const char* version, const char* apName, const char* address) {
+  otaActive_ = true;
+  otaDirty_ = true;
+  otaPhase_ = OtaPhase::Waiting;
+  otaProgress_ = 0;
+  otaVersion_ = version;
+  otaApName_ = apName;
+  otaAddress_ = address;
+}
+
+void Hud::setOtaProgress(OtaPhase phase, uint8_t progress) {
+  if (!otaActive_) return;
+  if (phase == otaPhase_ && progress == otaProgress_) return;
+  otaPhase_ = phase;
+  otaProgress_ = progress;
+  otaDirty_ = true;
+}
+
+void Hud::hideOta() {
+  if (!otaActive_) return;
+  otaActive_ = false;
   fullRedraw_ = true;
 }
 

@@ -12,6 +12,7 @@ enum FrameType : uint8_t {
   kFrameHello = 0x05,
   kFramePing = 0x06,
   kFrameSettings = 0x07,
+  kFrameOta = 0x08,
 };
 
 constexpr uint8_t kFlagNavigating = 0x01;
@@ -63,6 +64,7 @@ class FrameParser {
   uint8_t helloVersion() const { return helloVersion_; }
   const char* helloName() const { return helloName_; }
   uint8_t settingsFlags() const { return settingsFlags_; }
+  uint8_t otaAction() const { return otaAction_; }
 
  private:
   bool parseNav(const uint8_t* data, size_t length);
@@ -70,6 +72,7 @@ class FrameParser {
   bool parseIconChunk(const uint8_t* data, size_t length);
   bool parseHello(const uint8_t* data, size_t length);
   bool parseSettings(const uint8_t* data, size_t length);
+  bool parseOta(const uint8_t* data, size_t length);
 
   FrameType type_ = kFramePing;
   NavFrame nav_;
@@ -78,6 +81,7 @@ class FrameParser {
   uint8_t helloVersion_ = 0;
   char helloName_[kMaxPhoneNameLength + 1] = {0};
   uint8_t settingsFlags_ = 0;
+  uint8_t otaAction_ = 0;
 };
 
 }  // namespace scooty

@@ -79,6 +79,18 @@ No payload. Sent every 2 s.
 
 Sent after `HELLO` and whenever the rider changes orientation or theme in the app. The ESP32 stores
 both flags and applies them on the next boot. Unknown bits are ignored.
+
+### `0x08` OTA
+
+| Field | Type | Notes |
+| --- | --- | --- |
+| action | u8 | 1 = start OTA mode, 0 = cancel |
+
+Starting OTA mode turns on the open `ScootyHUD-OTA` access point and a web uploader at
+`http://192.168.4.1`. The device restarts after a successful upload. The access point turns itself
+off after three minutes without activity, or on cancel. Navigation frames are ignored while OTA mode
+is active.
+
 ## Rules
 
 - The firmware ignores malformed frames and never crashes.
@@ -116,6 +128,12 @@ SETTINGS, display flipped
 
 SETTINGS, light theme
 07 02
+
+OTA, start
+08 01
+
+OTA, cancel
+08 00
 ```
 
 ## Distance colours

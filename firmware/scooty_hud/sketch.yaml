@@ -1,6 +1,6 @@
 profiles:
   esp32s3:
-    fqbn: esp32:esp32:esp32s3
+    fqbn: esp32:esp32:esp32s3:PartitionScheme=no_fs
     platforms:
       - platform: esp32:esp32 (3.3.11)
     libraries:

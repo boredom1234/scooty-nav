@@ -63,6 +63,19 @@ arrow. Both themes keep the same layout and the same distance thresholds. The fl
 re-sent on every reconnect, and exposed as **Light display** in the app. Older firmware ignores the
 bit and stays dark.
 
+### A7 - Firmware updates over Wi-Fi
+
+USB flashing needs a cable and a laptop, so the firmware can update itself. A `0x08 OTA` frame starts
+an open `ScootyHUD-OTA` access point and a web uploader at `192.168.4.1`; the rider downloads the
+`.bin` from a GitHub release, joins the access point and uploads it from the phone browser. The app
+only sends the start and cancel commands, so it keeps no network permission. The device writes the
+inactive partition and restarts; a failed upload leaves the running firmware untouched. OTA mode
+turns itself off after three minutes.
+
+The first OTA-capable build must be flashed once over USB with an OTA partition scheme:
+`esp32:esp32:esp32s3:PartitionScheme=no_fs` (2 MB x 2 app slots). The default scheme has a single
+1.2 MB app slot and cannot receive an update.
+
 ## Decisions
 
 | Decision | Choice |

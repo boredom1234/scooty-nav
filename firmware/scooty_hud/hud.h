@@ -26,6 +26,8 @@ struct Palette {
   uint16_t danger;
 };
 
+enum class OtaPhase : uint8_t { Waiting, Uploading, Failed };
+
 class Hud {
  public:
   explicit Hud(Adafruit_ST7735& display);
@@ -42,6 +44,9 @@ class Hud {
   void showCalibration();
   void setFlipped(bool flipped);
   void setLightTheme(bool light);
+  void showOta(const char* version, const char* apName, const char* address);
+  void setOtaProgress(OtaPhase phase, uint8_t progress);
+  void hideOta();
   bool flipped() const { return flipped_; }
 
  private:
@@ -56,6 +61,7 @@ class Hud {
   void drawDistance();
   void renderDistanceValue();
   void drawStreet();
+  void drawOta();
   void drawPlaceholderArrow(uint16_t color);
   void resetMarquee(Marquee& marquee, uint16_t textWidth, uint32_t nowMs);
   bool advanceMarquee(Marquee& marquee, uint32_t nowMs, int16_t bandWidth);
@@ -96,6 +102,14 @@ class Hud {
   bool calibration_ = false;
   bool flipped_ = false;
   bool lightTheme_ = false;
+
+  bool otaActive_ = false;
+  bool otaDirty_ = true;
+  OtaPhase otaPhase_ = OtaPhase::Waiting;
+  uint8_t otaProgress_ = 0;
+  const char* otaVersion_ = "";
+  const char* otaApName_ = "";
+  const char* otaAddress_ = "";
 };
 
 }  // namespace scooty

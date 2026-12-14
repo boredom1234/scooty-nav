@@ -6,8 +6,10 @@
 #include <SPI.h>
 
 #include "hud.h"
+#include "ota.h"
 #include "protocol.h"
 #include "test_glyphs.h"
+#include "version.h"
 
 namespace {
 
@@ -31,6 +33,7 @@ struct FramePacket {
 Adafruit_ST7735 tft(&SPI, kCsPin, kDcPin, kResetPin);
 scooty::Hud hud(tft);
 scooty::FrameParser parser;
+scooty::OtaUpdater ota;
 QueueHandle_t frameQueue = nullptr;
 Preferences settings;
 
@@ -56,6 +59,17 @@ class ServerCallbacks : public NimBLEServerCallbacks {
     NimBLEDevice::startAdvertising();
   }
 };
+
+scooty::OtaPhase otaPhaseOf(scooty::OtaUpdater::Status status) {
+  switch (status) {
+    case scooty::OtaUpdater::Status::Uploading:
+      return scooty::OtaPhase::Uploading;
+    case scooty::OtaUpdater::Status::Failed:
+      return scooty::OtaPhase::Failed;
+    default:
+      return scooty::OtaPhase::Waiting;
+  }
+}
 
 void applyFrame() {
   switch (parser.type()) {
@@ -89,6 +103,15 @@ void applyFrame() {
       Serial.printf("settings flip=%d light=%d\n", flipped ? 1 : 0, light ? 1 : 0);
       break;
     }
+    case scooty::kFrameOta:
+      if (parser.otaAction() == 1) {
+        ota.start();
+        hud.showOta(scooty::kFirmwareVersion, scooty::kOtaApName, scooty::kOtaAddress);
+      } else {
+        ota.stop();
+        hud.hideOta();
+      }
+      break;
   }
 }
 
@@ -241,6 +264,9 @@ void loop() {
   while (xQueueReceive(frameQueue, &packet, 0) == pdTRUE) {
     if (parser.parse(packet.data, packet.length)) applyFrame();
   }
+
+  ota.tick(millis());
+  if (ota.active()) hud.setOtaProgress(otaPhaseOf(ota.status()), ota.progress());
 
   hud.tick(millis());
   hud.render();

@@ -61,7 +61,8 @@ firmware/scooty_hud/
   test_glyphs.h/.cpp          dev-only maneuver glyphs for the simulator
 tools/                        redact-captures.mjs, ble-smoke.py
 CHANGELOG.md                  release notes, Keep a Changelog format
-.github/workflows/ci.yml      app type check and unit tests
+.github/workflows/app.yml     app type check, unit tests, APK artifact
+.github/workflows/firmware.yml  firmware compile, .bin artifact
 ```
 
 ## App
@@ -144,6 +145,15 @@ gh release create vX.Y.Z --verify-tag --title vX.Y.Z --notes-file release-notes.
 ```
 
 The OTA `.bin` must be built with `PartitionScheme=no_fs`; the default scheme cannot receive it.
+
+Continuous integration follows the same split and only builds what changed:
+
+- `app/**` runs the type check, unit tests and `assembleRelease`, then uploads
+  `scootynav-<sha>.apk` (kept 14 days).
+- `firmware/**` compiles with `PartitionScheme=no_fs` and uploads `scooty_hud-<sha>.bin` (kept 14 days).
+- Both run on pushes to `main`, pull requests and `v*` tags. Publishing a release stays manual.
+- The APK is signed with the keystore in the `ANDROID_KEYSTORE_BASE64` secret. When the secret is
+  missing (forks), the workflow falls back to a throwaway key so the build still verifies.
 
 ## Common tasks
 

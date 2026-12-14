@@ -154,6 +154,10 @@ Continuous integration follows the same split and only builds what changed:
 - Both run on pushes to `main`, pull requests and `v*` tags. Publishing a release stays manual.
 - The APK is signed with the keystore in the `ANDROID_KEYSTORE_BASE64` secret. When the secret is
   missing (forks), the workflow falls back to a throwaway key so the build still verifies.
+- Releases must be signed with the project keystore, `app/credentials/scootynav.keystore`, which is
+  what the secret holds. If a local Gradle config injects a different key through
+  `android.injected.signing.*`, build with `-P` overrides for the project keystore or ship the CI
+  artifact instead of a local APK. Two keys cannot update over each other.
 
 ## Common tasks
 

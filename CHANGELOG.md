@@ -17,7 +17,8 @@ released together under one tag.
 - Connection errors are shown in the Display card in every state and clear when the link connects.
 - Test frames and OTA actions confirm inline; the OTA card states the open network and the
   three-minute window.
-- Diagnostics filter and checklist chips meet the 44px touch target; every switch carries a label.
+- Diagnostics filter and checklist chips meet the 44px touch target, and every switch is a labelled
+  row that toggles from anywhere on the target.
 - Content is capped at 560px on wide screens, and the loading state names what is being checked.
 
 ### Removed

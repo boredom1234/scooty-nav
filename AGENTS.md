@@ -37,7 +37,7 @@ Notification listener → parser → protocol encoder → BLE → firmware parse
 app/
   App.tsx                     two tabs: HUD and Diagnostics
   src/theme.ts                colour, type, spacing, radius tokens
-  src/ui.tsx                  Screen, Card, Button, Pill, Row, StateView
+  src/ui.tsx                  Screen, Card, Button, Pill, Row, ToggleRow, StateView
   src/screens/                HudScreen, DiagnosticsScreen
   src/components/             HudPreviewCard, ConnectCard, PermissionsCard, DiagnosticsCard
   modules/maps-nav/
@@ -155,9 +155,12 @@ Continuous integration follows the same split and only builds what changed:
 - The APK is signed with the keystore in the `ANDROID_KEYSTORE_BASE64` secret. When the secret is
   missing (forks), the workflow falls back to a throwaway key so the build still verifies.
 - Releases must be signed with the project keystore, `app/credentials/scootynav.keystore`, which is
-  what the secret holds. If a local Gradle config injects a different key through
-  `android.injected.signing.*`, build with `-P` overrides for the project keystore or ship the CI
-  artifact instead of a local APK. Two keys cannot update over each other.
+  what the secret holds. A local `~/.gradle/gradle.properties` that sets `android.injected.signing.*`
+  signs local builds with that other key instead, and passing the same values with `-P` breaks the
+  expo-constants Gradle script. Build normally, then re-sign with `apksigner` from the Android SDK
+  build-tools before installing or releasing:
+  `apksigner sign --ks app/credentials/scootynav.keystore --ks-key-alias androiddebugkey --ks-pass pass:android --key-pass pass:android --out signed.apk app-release.apk`.
+  Two keys cannot update over each other.
 
 ## Common tasks
 
@@ -184,3 +187,5 @@ non-breaking spaces and bullets before encoding.
 - The app runs, connects, and every state is reachable.
 - The change works with both the serial simulator and real Google Maps.
 - `docs/protocol.md` matches the code.
+- App UI changes follow `docs/clean-ui-ux-guide.md`: tokens only, one filled primary action per
+  screen, 44px touch targets, labelled controls and designed states.

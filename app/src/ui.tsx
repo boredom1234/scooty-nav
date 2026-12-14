@@ -67,9 +67,7 @@ type RowProps = {
 export function Row({ label, value, tone = 'neutral', onPress }: RowProps) {
   const content = (
     <View style={styles.row}>
-      <Text style={styles.rowLabel} numberOfLines={1}>
-        {label}
-      </Text>
+      <Text style={styles.rowLabel}>{label}</Text>
       {value ? <Text style={[styles.rowValue, { color: toneText[tone] }]}>{value}</Text> : null}
       {onPress ? <Text style={styles.chevron}>›</Text> : null}
     </View>
@@ -124,16 +122,14 @@ export function Button({ label, onPress, variant = 'secondary', disabled = false
 }
 
 type StateViewProps = {
-  glyph: string;
   title: string;
   body: string;
   action?: { label: string; onPress: () => void };
 };
 
-export function StateView({ glyph, title, body, action }: StateViewProps) {
+export function StateView({ title, body, action }: StateViewProps) {
   return (
     <View style={styles.state}>
-      <Text style={styles.stateGlyph}>{glyph}</Text>
       <Text style={styles.stateTitle}>{title}</Text>
       <Text style={styles.stateBody}>{body}</Text>
       {action ? (
@@ -154,6 +150,9 @@ const styles = StyleSheet.create({
     padding: gutter,
     paddingBottom: space.xxl,
     gap: space.sm,
+    width: '100%',
+    maxWidth: 560,
+    alignSelf: 'center',
   },
   header: {
     flexDirection: 'row',
@@ -263,11 +262,6 @@ const styles = StyleSheet.create({
     gap: space.sm,
     paddingVertical: space.xl,
     paddingHorizontal: space.sm,
-  },
-  stateGlyph: {
-    color: colors.faint,
-    fontSize: 30,
-    lineHeight: 34,
   },
   stateTitle: {
     color: colors.ink,

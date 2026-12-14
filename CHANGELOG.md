@@ -8,6 +8,22 @@ released together under one tag.
 
 ## [Unreleased]
 
+### Changed
+
+- Hero distance in the app is set in Newsreader, with tabular numerals for distance, ETA and
+  remaining distance.
+- The HUD screen keeps one filled primary action, giving missing permissions priority over
+  connecting.
+- Connection errors are shown in the Display card in every state and clear when the link connects.
+- Test frames and OTA actions confirm inline; the OTA card states the open network and the
+  three-minute window.
+- Diagnostics filter and checklist chips meet the 44px touch target; every switch carries a label.
+- Content is capped at 560px on wide screens, and the loading state names what is being checked.
+
+### Removed
+
+- The unused glyph on `StateView` and single-line truncation of list rows.
+
 ## [1.0.0] - 2026-12-14
 
 ### Added

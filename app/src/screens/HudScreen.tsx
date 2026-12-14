@@ -15,7 +15,10 @@ export default function HudScreen({ state, snapshot, refresh }: Props) {
   if (!state) {
     return (
       <Screen title="Scooty Nav">
-        <StateView glyph="·" title="Checking permissions" body="One moment." />
+        <StateView
+          title="Checking permissions"
+          body="Checking Bluetooth, notification access and battery."
+        />
       </Screen>
     );
   }

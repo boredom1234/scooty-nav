@@ -17,6 +17,9 @@ export function ConnectCard({ state, refresh }: Props) {
   const scanTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const ready = state.bluetoothPermission && state.bluetoothEnabled;
+  const blocked =
+    !state.notificationAccess || !state.bluetoothPermission || !state.batteryUnrestricted;
+  const actionVariant = blocked ? 'secondary' : 'primary';
 
   useEffect(() => {
     const deviceSubscription = MapsNav.addListener('onScanResult', (device) => {
@@ -34,6 +37,10 @@ export function ConnectCard({ state, refresh }: Props) {
       MapsNav.selectDevice(state.deviceAddress);
     }
   }, [state.deviceAddress]);
+
+  useEffect(() => {
+    if (state.linkState === 'connected') setError(null);
+  }, [state.linkState]);
 
   useEffect(() => {
     if (!ready || state.deviceAddress || state.linkState === 'connected') return;
@@ -103,13 +110,19 @@ export function ConnectCard({ state, refresh }: Props) {
 
   return (
     <Card title="Display">
+      {error ? (
+        <Text style={styles.error} accessibilityLiveRegion="polite">
+          {error}
+        </Text>
+      ) : null}
+
       {!state.bluetoothPermission ? (
         <View style={styles.block}>
           <Text style={styles.title}>Bluetooth permission needed</Text>
           <Text style={styles.body}>Android requires permission before the app can scan.</Text>
           <Button
             label="Allow Bluetooth access"
-            variant="primary"
+            variant={actionVariant}
             onPress={() => MapsNav.requestBluetoothPermissions()}
           />
         </View>
@@ -119,7 +132,7 @@ export function ConnectCard({ state, refresh }: Props) {
           <Text style={styles.body}>Turn Bluetooth on, then connect the display.</Text>
           <Button
             label="Open Bluetooth settings"
-            variant="primary"
+            variant={actionVariant}
             onPress={() => MapsNav.openBluetoothSettings()}
           />
         </View>
@@ -144,7 +157,6 @@ export function ConnectCard({ state, refresh }: Props) {
             />
           </View>
 
-          {error ? <Text style={styles.error}>{error}</Text> : null}
           {phase === 'scanning' ? (
             <Text style={styles.body}>Looking for ScootyHUD…</Text>
           ) : phase === 'empty' ? (
@@ -155,11 +167,11 @@ export function ConnectCard({ state, refresh }: Props) {
             {state.deviceAddress ? (
               <Button
                 label="Connect"
-                variant="primary"
+                variant={actionVariant}
                 onPress={() => connect(state.deviceAddress as string)}
               />
             ) : (
-              <Button label="Scan for HUDs" variant="primary" onPress={startScan} />
+              <Button label="Scan for HUDs" variant={actionVariant} onPress={startScan} />
             )}
             {state.deviceAddress ? <Button label="Scan again" onPress={startScan} /> : null}
           </View>
@@ -196,6 +208,7 @@ function ToggleRow({ label, value, onChange }: ToggleRowProps) {
     <View style={styles.toggleRow}>
       <Text style={styles.toggleLabel}>{label}</Text>
       <Switch
+        accessibilityLabel={label}
         value={value}
         onValueChange={onChange}
         trackColor={{ false: colors.line, true: colors.accent }}

@@ -1,3 +1,5 @@
+import { useFonts } from 'expo-font';
+import { Newsreader_500Medium } from '@expo-google-fonts/newsreader/500Medium';
 import { StyleSheet, Text, View } from 'react-native';
 import { NavSnapshotEvent, SetupState } from '../../modules/maps-nav/src/index';
 import { colors, space, type } from '../theme';
@@ -16,6 +18,8 @@ const STATE_TONES: Record<NavSnapshotEvent['state'], 'good' | 'warn' | 'neutral'
 };
 
 export function HudPreviewCard({ state, snapshot }: Props) {
+  const [fontsLoaded] = useFonts({ Newsreader_500Medium });
+
   if (!snapshot || snapshot.state === 'idle') {
     const linked = state.linkState === 'connected';
     return (
@@ -42,7 +46,9 @@ export function HudPreviewCard({ state, snapshot }: Props) {
         <Pill label={snapshot.state} tone={STATE_TONES[snapshot.state]} />
         {eta ? <Text style={styles.eta}>ETA {eta}</Text> : null}
       </View>
-      <Text style={styles.distance}>{snapshot.distanceText ?? '--'}</Text>
+      <Text style={[styles.distance, fontsLoaded && styles.distanceDisplay]}>
+        {snapshot.distanceText ?? '--'}
+      </Text>
       <Text style={styles.street} numberOfLines={2}>
         {street}
       </Text>
@@ -72,12 +78,17 @@ const styles = StyleSheet.create({
   eta: {
     color: colors.muted,
     ...type.meta,
+    fontVariant: ['tabular-nums'],
   },
   distance: {
     color: colors.ink,
     ...type.hero,
-    fontWeight: '700',
-    letterSpacing: -1,
+    fontWeight: '500',
+    letterSpacing: -0.4,
+    fontVariant: ['tabular-nums'],
+  },
+  distanceDisplay: {
+    fontFamily: 'Newsreader_500Medium',
   },
   street: {
     color: colors.body,
@@ -86,6 +97,7 @@ const styles = StyleSheet.create({
   meta: {
     color: colors.muted,
     ...type.meta,
+    fontVariant: ['tabular-nums'],
   },
   idleTitle: {
     color: colors.ink,

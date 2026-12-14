@@ -31,7 +31,8 @@
         }
       ],
       "./plugins/withSigning",
-      "./plugins/withReleasePermissions"
+      "./plugins/withReleasePermissions",
+      "expo-font"
     ]
   }
 }

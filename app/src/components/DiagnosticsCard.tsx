@@ -39,6 +39,8 @@ type Props = { state: SetupState | null; refresh: () => Promise<void> };
 export function DiagnosticsCard({ state, refresh }: Props) {
   const [commands, setCommands] = useState({ capture: '', logs: '' });
   const [covered, setCovered] = useState<string[]>([]);
+  const [lastFrame, setLastFrame] = useState<string | null>(null);
+  const [otaNotice, setOtaNotice] = useState<string | null>(null);
   const connected = state?.linkState === 'connected';
 
   useEffect(() => {
@@ -64,6 +66,16 @@ export function DiagnosticsCard({ state, refresh }: Props) {
     Linking.openURL(FIRMWARE_RELEASE_URL);
   }
 
+  async function sendFrame(kind: TestFrameKind, label: string) {
+    await MapsNav.sendTestFrame(kind);
+    setLastFrame(label);
+  }
+
+  async function setOta(enabled: boolean) {
+    await MapsNav.setOtaMode(enabled);
+    setOtaNotice(enabled ? 'OTA mode requested. Join ScootyHUD-OTA.' : 'OTA cancel requested.');
+  }
+
   return (
     <>
       <Card title="Test frames">
@@ -73,16 +85,18 @@ export function DiagnosticsCard({ state, refresh }: Props) {
         <View style={styles.grid}>
           {TEST_FRAMES.map((frame) => (
             <View key={frame.kind} style={styles.gridItem}>
-              <Button label={frame.label} onPress={() => MapsNav.sendTestFrame(frame.kind)} />
+              <Button label={frame.label} onPress={() => sendFrame(frame.kind, frame.label)} />
             </View>
           ))}
         </View>
+        {lastFrame ? <Text style={styles.meta}>Last sent: {lastFrame}</Text> : null}
       </Card>
 
       <Card title="Capture">
         <View style={styles.switchRow}>
           <Text style={styles.switchLabel}>Record Maps notifications</Text>
           <Switch
+            accessibilityLabel="Record Maps notifications"
             value={state?.captureEnabled ?? false}
             onValueChange={toggleCapture}
             trackColor={{ false: colors.line, true: colors.accent }}
@@ -110,15 +124,21 @@ export function DiagnosticsCard({ state, refresh }: Props) {
           label="Enable OTA mode"
           variant="primary"
           disabled={!connected}
-          onPress={() => MapsNav.setOtaMode(true)}
+          onPress={() => setOta(true)}
         />
         <Button
           label="Cancel OTA mode"
           disabled={!connected}
-          onPress={() => MapsNav.setOtaMode(false)}
+          onPress={() => setOta(false)}
         />
+        {otaNotice ? (
+          <Text style={styles.meta} accessibilityLiveRegion="polite">
+            {otaNotice}
+          </Text>
+        ) : null}
         {connected ? null : <Text style={styles.meta}>Connect the HUD first.</Text>}
         <Text style={styles.meta}>Wi-Fi ScootyHUD-OTA · http://192.168.4.1</Text>
+        <Text style={styles.meta}>Open network, closes after 3 minutes.</Text>
         <Text style={styles.meta}>Turn mobile data off if the page does not open.</Text>
       </Card>
 
@@ -192,7 +212,7 @@ const styles = StyleSheet.create({
     borderRadius: radius.pill,
     paddingHorizontal: space.sm,
     paddingVertical: 6,
-    minHeight: 32,
+    minHeight: 44,
     justifyContent: 'center',
   },
   chipCovered: {

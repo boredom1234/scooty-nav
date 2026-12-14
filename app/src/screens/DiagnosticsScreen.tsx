@@ -125,7 +125,7 @@ const styles = StyleSheet.create({
     borderRadius: radius.pill,
     paddingHorizontal: space.sm,
     paddingVertical: 5,
-    minHeight: 30,
+    minHeight: 44,
     justifyContent: 'center',
   },
   filterActive: {

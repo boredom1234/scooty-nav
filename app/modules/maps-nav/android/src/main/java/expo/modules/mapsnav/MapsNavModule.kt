@@ -47,6 +47,7 @@ class MapsNavModule : Module() {
         "bluetoothPermission" to NavController.hasBluetoothPermissions(),
         "bluetoothEnabled" to NavController.isBluetoothEnabled(),
         "displayFlipped" to NavController.displayFlipped(),
+        "lightTheme" to NavController.lightTheme(),
         "linkState" to NavController.linkState(),
         "deviceAddress" to NavController.savedDeviceAddress(),
         "deviceName" to NavController.savedDeviceName()
@@ -117,6 +118,10 @@ class MapsNavModule : Module() {
 
     AsyncFunction("setDisplayFlipped") { flipped: Boolean ->
       NavController.setDisplayFlipped(flipped)
+    }
+
+    AsyncFunction("setLightTheme") { light: Boolean ->
+      NavController.setLightTheme(light)
     }
 
     AsyncFunction("sendTestFrame") { kind: String ->

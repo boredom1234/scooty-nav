@@ -25,6 +25,10 @@ class Prefs(context: Context) {
     get() = prefs.getBoolean(KEY_DISPLAY_FLIPPED, false)
     set(value) = prefs.edit().putBoolean(KEY_DISPLAY_FLIPPED, value).apply()
 
+  var lightTheme: Boolean
+    get() = prefs.getBoolean(KEY_LIGHT_THEME, false)
+    set(value) = prefs.edit().putBoolean(KEY_LIGHT_THEME, value).apply()
+
   private fun isDebuggable(): Boolean =
     (appContext.applicationInfo.flags and ApplicationInfo.FLAG_DEBUGGABLE) != 0
 
@@ -33,5 +37,6 @@ class Prefs(context: Context) {
     const val KEY_DEVICE_ADDRESS = "deviceAddress"
     const val KEY_DEVICE_NAME = "deviceName"
     const val KEY_DISPLAY_FLIPPED = "displayFlipped"
+    const val KEY_LIGHT_THEME = "lightTheme"
   }
 }

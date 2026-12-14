@@ -16,6 +16,7 @@ class NavBridge(private val link: BleLink, private val log: NavLog) {
   private var flushScheduled = false
   private var timersRunning = false
   var displayFlipped = false
+  var lightTheme = false
 
   private val pingTask = object : Runnable {
     override fun run() {
@@ -48,14 +49,23 @@ class NavBridge(private val link: BleLink, private val log: NavLog) {
     sentIcon = null
     lastTripAt = 0
     link.write(Protocol.hello(Build.MODEL))
-    link.write(Protocol.settings(displayFlipped))
+    link.write(Protocol.settings(displayFlipped, lightTheme))
     startTimers()
     log.info(TAG, "link connected, HELLO and SETTINGS sent")
   }
 
   fun updateDisplayFlipped(flipped: Boolean) {
     displayFlipped = flipped
-    if (link.state == LinkState.CONNECTED) link.write(Protocol.settings(flipped))
+    sendSettings()
+  }
+
+  fun updateLightTheme(light: Boolean) {
+    lightTheme = light
+    sendSettings()
+  }
+
+  private fun sendSettings() {
+    if (link.state == LinkState.CONNECTED) link.write(Protocol.settings(displayFlipped, lightTheme))
   }
 
   fun onLinkDisconnected() {

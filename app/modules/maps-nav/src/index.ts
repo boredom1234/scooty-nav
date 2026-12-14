@@ -12,6 +12,7 @@ export type SetupState = {
   bluetoothPermission: boolean;
   bluetoothEnabled: boolean;
   displayFlipped: boolean;
+  lightTheme: boolean;
   linkState: LinkState;
   deviceAddress: string | null;
   deviceName: string | null;
@@ -79,6 +80,7 @@ type MapsNavApi = {
   selectDevice(address: string): Promise<void>;
   forgetDevice(): Promise<void>;
   setDisplayFlipped(flipped: boolean): Promise<void>;
+  setLightTheme(light: boolean): Promise<void>;
   sendTestFrame(kind: TestFrameKind): Promise<boolean>;
   addListener(event: 'onLinkState', listener: (payload: LinkStateEvent) => void): EventSubscription;
   addListener(event: 'onScanResult', listener: (payload: ScanResult) => void): EventSubscription;

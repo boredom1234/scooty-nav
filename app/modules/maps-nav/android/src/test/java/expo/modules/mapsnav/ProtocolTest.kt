@@ -41,9 +41,11 @@ class ProtocolTest {
   }
 
   @Test
-  fun `settings frame carries the flip flag`() {
-    assertEquals("07 00", hex(Protocol.settings(false)))
-    assertEquals("07 01", hex(Protocol.settings(true)))
+  fun `settings frame carries flip and theme flags`() {
+    assertEquals("07 00", hex(Protocol.settings(false, false)))
+    assertEquals("07 01", hex(Protocol.settings(true, false)))
+    assertEquals("07 02", hex(Protocol.settings(false, true)))
+    assertEquals("07 03", hex(Protocol.settings(true, true)))
   }
 
   @Test

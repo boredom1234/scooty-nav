@@ -82,6 +82,11 @@ export function ConnectCard({ state, refresh }: Props) {
     await refresh();
   }
 
+  async function toggleTheme(light: boolean) {
+    await MapsNav.setLightTheme(light);
+    await refresh();
+  }
+
   function confirmForget() {
     Alert.alert('Forget this HUD?', 'You will need to scan and connect again.', [
       { text: 'Cancel', style: 'cancel' },
@@ -174,16 +179,29 @@ export function ConnectCard({ state, refresh }: Props) {
         </View>
       )}
 
-      <View style={styles.toggleRow}>
-        <Text style={styles.toggleLabel}>Upside down</Text>
-        <Switch
-          value={state.displayFlipped}
-          onValueChange={toggleFlipped}
-          trackColor={{ false: colors.line, true: colors.accent }}
-          thumbColor={colors.ink}
-        />
-      </View>
+      <ToggleRow label="Upside down" value={state.displayFlipped} onChange={toggleFlipped} />
+      <ToggleRow label="Light display" value={state.lightTheme} onChange={toggleTheme} />
     </Card>
+  );
+}
+
+type ToggleRowProps = {
+  label: string;
+  value: boolean;
+  onChange: (next: boolean) => void;
+};
+
+function ToggleRow({ label, value, onChange }: ToggleRowProps) {
+  return (
+    <View style={styles.toggleRow}>
+      <Text style={styles.toggleLabel}>{label}</Text>
+      <Switch
+        value={value}
+        onValueChange={onChange}
+        trackColor={{ false: colors.line, true: colors.accent }}
+        thumbColor={colors.ink}
+      />
+    </View>
   );
 }
 

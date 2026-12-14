@@ -19,6 +19,7 @@ object NavController {
     link = BleLink(appContext, log)
     bridge = NavBridge(link, log)
     bridge.displayFlipped = prefs.displayFlipped
+    bridge.lightTheme = prefs.lightTheme
     link.listener = listener
     ready = true
     log.info(TAG, "controller ready")
@@ -87,7 +88,16 @@ object NavController {
     log.info(TAG, "display flipped $flipped")
   }
 
+  fun setLightTheme(light: Boolean) {
+    if (!ready) return
+    prefs.lightTheme = light
+    bridge.updateLightTheme(light)
+    log.info(TAG, "display light theme $light")
+  }
+
   fun displayFlipped(): Boolean = if (ready) prefs.displayFlipped else false
+
+  fun lightTheme(): Boolean = if (ready) prefs.lightTheme else false
 
   fun logs(): List<Map<String, Any>> = if (ready) log.snapshot() else emptyList()
 

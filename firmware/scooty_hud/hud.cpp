@@ -5,6 +5,7 @@
 #include <string.h>
 
 #include <Fonts/FreeSans9pt7b.h>
+#include <Fonts/FreeSansBold9pt7b.h>
 #include <Fonts/FreeSansBold12pt7b.h>
 
 #include "test_glyphs.h"
@@ -652,14 +653,14 @@ void Hud::drawCallerName() {
     return;
   }
 
-  const TextMetrics metrics = measureText(display_, &FreeSansBold12pt7b, callerName_);
+  const TextMetrics metrics = measureText(display_, &FreeSansBold9pt7b, callerName_);
   if (callerMarquee_.width != metrics.width) resetMarquee(callerMarquee_, metrics.width, nowMs_);
   const bool scrolls = metrics.width > kBandWidth;
   const int16_t x = scrolls ? kPadding - static_cast<int16_t>(callerMarquee_.offset)
                             : (kScreenWidth - static_cast<int16_t>(metrics.width)) / 2;
   drawTextAt(
       display_,
-      &FreeSansBold12pt7b,
+      &FreeSansBold9pt7b,
       callerName_,
       x,
       kCallerNameY + (kCallerNameHeight - static_cast<int16_t>(metrics.height)) / 2,

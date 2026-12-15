@@ -8,6 +8,16 @@ released together under one tag.
 
 ## [Unreleased]
 
+### Added
+
+- Optional caller name on the HUD, enabled by a **Caller name** toggle in the app. Caller identity
+  comes from call notifications, falling back from contact name to number to `UNKNOWN CALLER`.
+- Phone state permission ends cellular caller alerts when the call is answered or idle, and Contacts
+  permission resolves notified numbers to saved names.
+- The HUD alternates three seconds of caller and three seconds of live navigation while ringing,
+  and returns immediately when the call ends.
+- Optional `0x0A CALLER` protocol frame for showing or clearing the caller.
+
 ## [1.1.0] - 2026-12-15
 
 ### Added

@@ -46,6 +46,7 @@ app/
     android/…/NavParser.kt    notification extras → NavSnapshot
     android/…/NavText.kt      distance, ETA and ASCII helpers
     android/…/Protocol.kt     frame encoder
+    android/…/PhoneStatus.kt  phone clock and battery reader
     android/…/BleLink.kt      scan, connect, queued writes, reconnect
     android/…/NavBridge.kt    dedupe, throttle, HELLO, PING, icon chunks
     android/…/NavController.kt  singleton wiring the pieces together

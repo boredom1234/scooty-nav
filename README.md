@@ -4,7 +4,7 @@ A handlebar display for Google Maps navigation.
 
 An Android app reads the live guidance from Google Maps and sends it over Bluetooth Low Energy to a
 small ESP32-S3 screen. The phone can stay in a pocket with the screen off; the display shows the next
-turn, the distance, the street name and the ETA.
+turn, the distance, the street name, the ETA, the current time and the phone battery.
 
 ```
 Google Maps notification
@@ -40,7 +40,7 @@ The panel is initialised with `INITR_BLACKTAB`.
 ## What it shows
 
 ```
- 2..12    18 min                    14:35      trip time and arrival
+ 2..12    18m     14:20 87%        14:35      trip time, phone status, arrival
 16..112   ◀ 96 px arrow                        next maneuver
 115..139  300 m                                distance to the turn
 140..152  Outer Ring Rd                        street, scrolls if long
@@ -49,6 +49,8 @@ The panel is initialised with `INITR_BLACKTAB`.
 - The arrow comes from Google Maps itself, so roundabouts, merges and forks are all covered.
 - The display can be mounted either way up; the **Upside down** switch on the HUD screen flips it and
   the setting is remembered by both the phone and the display.
+- The top strip shows the phone's current time and battery alongside the trip duration and ETA,
+  including while connected and waiting for navigation. It clears when the link is stale or gone.
 - Anything wider than the screen scrolls instead of being cut off.
 - The display shows `NO PHONE`, `READY`, `REROUTING`, `ARRIVED` and `STALE` as its own states.
 
@@ -120,6 +122,7 @@ Serial commands, for testing without the phone:
 | `X` | reroute |
 | `A` | arrived |
 | `C` | back to ready |
+| `P 14:20 87` | simulate phone clock and battery |
 | `G` | calibration grid |
 | `Q` | simulate a disconnect |
 
@@ -128,8 +131,9 @@ Serial commands, for testing without the phone:
 Service `6c8f0001-7a5b-4c3d-9e21-5b1f0a7d4e10`, characteristic
 `6c8f0002-7a5b-4c3d-9e21-5b1f0a7d4e10`, device name `ScootyHUD`.
 
-Frame types: `NAV_STATE`, `TRIP`, `ICON_CHUNK`, `CLEAR`, `HELLO`, `PING`, `SETTINGS`, `OTA`. The full
-byte layout and golden frames are in [`docs/protocol.md`](docs/protocol.md).
+Frame types: `NAV_STATE`, `TRIP`, `ICON_CHUNK`, `CLEAR`, `HELLO`, `PING`, `SETTINGS`, `OTA`,
+`PHONE_STATUS`. The full byte layout and golden frames are in
+[`docs/protocol.md`](docs/protocol.md).
 
 ## Diagnostics
 

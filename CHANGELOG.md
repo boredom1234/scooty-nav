@@ -8,6 +8,8 @@ released together under one tag.
 
 ## [Unreleased]
 
+## [1.1.0] - 2026-12-15
+
 ### Added
 
 - The HUD top strip shows the phone's current time and battery percentage alongside the remaining

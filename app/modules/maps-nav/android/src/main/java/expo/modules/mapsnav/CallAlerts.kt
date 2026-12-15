@@ -61,7 +61,14 @@ class CallAlerts(
       if (sbn.key == activeKey) clearActive()
       return
     }
-    if (call.packageName == defaultDialer && isTelephonyOffhook()) {
+    val telephonyPackage = CallNotificationParser.isTelephonyPackage(call.packageName, defaultDialer)
+    val show = CallNotificationParser.shouldShow(
+      call.callType,
+      call.hasAnswerAction,
+      telephonyPackage,
+      isTelephonyOffhook()
+    )
+    if (!show) {
       if (call.key == activeKey) clearActive()
       return
     }
@@ -76,7 +83,7 @@ class CallAlerts(
     clearActive()
   }
 
-  private fun resolveCaller(call: IncomingCall) {
+  private fun resolveCaller(call: CallNotification) {
     generation++
     val token = generation
     activeKey = call.key
@@ -105,7 +112,8 @@ class CallAlerts(
     runCatching { telephony?.callState }.getOrNull() == TelephonyManager.CALL_STATE_OFFHOOK
 
   private fun handleCallState(state: Int) {
-    if (activeKey == null || activePackage != defaultDialer) return
+    if (activeKey == null) return
+    if (!CallNotificationParser.isTelephonyPackage(activePackage, defaultDialer)) return
     if (state == TelephonyManager.CALL_STATE_OFFHOOK || state == TelephonyManager.CALL_STATE_IDLE) {
       clearActive()
     }

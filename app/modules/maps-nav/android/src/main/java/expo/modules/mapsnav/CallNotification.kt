@@ -6,11 +6,13 @@ import android.os.Build
 import android.os.Bundle
 import android.service.notification.StatusBarNotification
 
-data class IncomingCall(
+data class CallNotification(
   val key: String,
   val packageName: String,
   val notifiedName: String?,
-  val number: String?
+  val number: String?,
+  val callType: Int,
+  val hasAnswerAction: Boolean
 )
 
 object CallNotificationParser {
@@ -22,14 +24,13 @@ object CallNotificationParser {
   private const val CALL_TYPE_SCREENING = 3
   private val PHONE_PATTERN = Regex("""\+?\d[\d\s()\-]{4,}\d""")
 
-  fun parse(sbn: StatusBarNotification): IncomingCall? {
+  fun parse(sbn: StatusBarNotification): CallNotification? {
     val notification = sbn.notification
     if (notification.category != Notification.CATEGORY_CALL) return null
 
     val extras = notification.extras
     val callType = extras.getInt(EXTRA_CALL_TYPE, 0)
-    if (!isIncomingCallType(callType, extras.containsKey(EXTRA_ANSWER_INTENT))) return null
-
+    val hasAnswerAction = extras.containsKey(EXTRA_ANSWER_INTENT)
     val person = callPerson(extras) ?: people(extras).firstOrNull()
     val title = extras.getCharSequence(Notification.EXTRA_TITLE)?.toString()
     val text = extras.getCharSequence(Notification.EXTRA_TEXT)?.toString()
@@ -37,13 +38,36 @@ object CallNotificationParser {
       ?: title?.takeIf { it.isNotBlank() }
       ?: text?.takeIf { it.isNotBlank() }
     val number = directNumber(person?.uri?.toString()) ?: findNumber(title) ?: findNumber(text)
-    return IncomingCall(sbn.key, sbn.packageName, notifiedName, number)
+    return CallNotification(
+      key = sbn.key,
+      packageName = sbn.packageName,
+      notifiedName = notifiedName,
+      number = number,
+      callType = callType,
+      hasAnswerAction = hasAnswerAction
+    )
   }
 
-  internal fun isIncomingCallType(callType: Int, hasAnswerAction: Boolean): Boolean = when (callType) {
-    CALL_TYPE_INCOMING -> true
-    CALL_TYPE_ONGOING, CALL_TYPE_SCREENING -> false
-    else -> hasAnswerAction
+  internal fun shouldShow(
+    callType: Int,
+    hasAnswerAction: Boolean,
+    telephonyPackage: Boolean,
+    telephonyOffhook: Boolean
+  ): Boolean {
+    if (telephonyPackage && telephonyOffhook) return false
+    return when (callType) {
+      CALL_TYPE_INCOMING -> true
+      CALL_TYPE_ONGOING -> telephonyPackage
+      CALL_TYPE_SCREENING -> false
+      else -> hasAnswerAction || telephonyPackage
+    }
+  }
+
+  internal fun isTelephonyPackage(packageName: String?, defaultDialer: String?): Boolean {
+    if (packageName == null) return false
+    return packageName == defaultDialer ||
+      packageName.endsWith(".incallui") ||
+      packageName.contains(".incallui.")
   }
 
   private fun callPerson(extras: Bundle): Person? {

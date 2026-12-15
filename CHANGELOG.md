@@ -8,6 +8,8 @@ released together under one tag.
 
 ## [Unreleased]
 
+## [1.2.0] - 2026-12-16
+
 ### Added
 
 - Optional caller name on the HUD, enabled by a **Caller name** toggle in the app. Caller identity
@@ -17,6 +19,15 @@ released together under one tag.
 - The HUD alternates three seconds of caller and three seconds of live navigation while ringing,
   and returns immediately when the call ends.
 - Optional `0x0A CALLER` protocol frame for showing or clearing the caller.
+
+### Changed
+
+- Caller names use a smaller bold font so more of the name fits before marquee scrolling.
+
+### Fixed
+
+- Normal cellular calls from Samsung Phone now show the caller screen. Samsung InCallUI posts
+  ringing calls as ongoing notifications, which the app previously rejected.
 
 ## [1.1.0] - 2026-12-15
 

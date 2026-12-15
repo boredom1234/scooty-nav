@@ -54,7 +54,8 @@ The panel is initialised with `INITR_BLACKTAB`.
   including while connected and waiting for navigation. It clears when the link is stale or gone.
 - With **Caller name** enabled in the app, an incoming call shows the caller name or number. During
   navigation it alternates three seconds of caller with three seconds of live guidance, so the route
-  stays visible. This optional feature asks for Phone state and Contacts permissions when enabled.
+  stays visible. Works with Samsung Phone cellular calls and call-style VoIP notifications. This
+  optional feature asks for Phone state and Contacts permissions when enabled.
 - Anything wider than the screen scrolls instead of being cut off.
 - The display shows `NO PHONE`, `READY`, `REROUTING`, `ARRIVED` and `STALE` as its own states.
 

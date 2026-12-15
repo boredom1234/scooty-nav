@@ -100,6 +100,10 @@ until the call stops. Outside active guidance the caller stays visible. The aler
 answer, idle, notification removal, disconnect, disable, or a 60-second safety timeout. No caller
 data is logged.
 
+Samsung's InCallUI posts ringing cellular calls as ongoing (`callType=2`) from
+`com.samsung.android.incallui`. Telephony and InCallUI notifications are accepted while the phone
+is not off-hook, and `.incallui` packages use the telephony call state for cleanup.
+
 ## Decisions
 
 | Decision | Choice |

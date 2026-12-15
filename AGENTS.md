@@ -49,6 +49,7 @@ app/
     android/…/PhoneStatus.kt  phone clock and battery reader
     android/…/CallNotification.kt  call notification parsing
     android/…/CallerLabel.kt  caller display label fallback
+    android/…/ContactResolver.kt  notified number to contact name lookup
     android/…/CallAlerts.kt   caller alerts and phone state lifecycle
     android/…/BleLink.kt      scan, connect, queued writes, reconnect
     android/…/NavBridge.kt    dedupe, throttle, HELLO, PING, icon chunks

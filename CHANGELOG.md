@@ -8,6 +8,19 @@ released together under one tag.
 
 ## [Unreleased]
 
+### Added
+
+- The HUD top strip shows the phone's current time and battery percentage alongside the remaining
+  duration and ETA, including while connected and waiting for navigation.
+- The phone sends local time and battery percentage in an optional `0x09 PHONE_STATUS` frame every
+  five seconds when either value changes.
+
+### Changed
+
+- Remaining duration in the HUD top strip uses the compact `18m` form to fit the phone status.
+- The phone status strip stays visible after navigation ends and is cleared on disconnect or when
+  the link goes stale.
+
 ## [1.0.1] - 2026-12-14
 
 ### Changed

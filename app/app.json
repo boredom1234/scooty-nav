@@ -2,13 +2,13 @@
   "expo": {
     "name": "Scooty Nav",
     "slug": "scooty-nav",
-    "version": "1.0.1",
+    "version": "1.1.0",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "dark",
     "android": {
       "package": "io.github.boredom1234.scootynav",
-      "versionCode": 2,
+      "versionCode": 3,
       "adaptiveIcon": {
         "backgroundColor": "#1A1A19",
         "foregroundImage": "./assets/android-icon-foreground.png",

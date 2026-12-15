@@ -79,6 +79,9 @@ void applyFrame() {
     case scooty::kFrameTrip:
       hud.applyTrip(parser.trip());
       break;
+    case scooty::kFramePhoneStatus:
+      hud.applyPhoneStatus(parser.phoneStatus());
+      break;
     case scooty::kFrameIconChunk:
       hud.applyIconChunk(parser.icon());
       break;
@@ -146,6 +149,16 @@ void simulateArrived() {
   hud.applyNav(frame);
 }
 
+void simulatePhoneStatus(uint8_t hour, uint8_t minute, uint8_t battery) {
+  scooty::PhoneStatusFrame status;
+  status.hour = hour;
+  status.minute = minute;
+  status.batteryPercent = battery;
+
+  hud.linkChanged(true);
+  hud.applyPhoneStatus(status);
+}
+
 void printHelp();
 
 uint8_t testIconFor(const char* direction) {
@@ -180,6 +193,21 @@ void runCommand(char* line) {
   } else if (strcmp(command, "C") == 0) {
     hud.applyClear();
     Serial.println("cleared");
+  } else if (strcmp(command, "P") == 0) {
+    char* arguments = strtok(nullptr, "");
+    unsigned hour = 14;
+    unsigned minute = 20;
+    unsigned battery = 87;
+    if (arguments != nullptr && sscanf(arguments, "%u:%u %u", &hour, &minute, &battery) != 3) {
+      Serial.println("usage: P HH:MM percent");
+      return;
+    }
+    if (hour > 23 || minute > 59 || battery > 100) {
+      Serial.println("invalid phone status");
+      return;
+    }
+    simulatePhoneStatus(hour, minute, battery);
+    Serial.printf("simulated phone %02u:%02u %u%%\n", hour, minute, battery);
   } else if (strcmp(command, "G") == 0) {
     hud.showCalibration();
     Serial.println("calibration grid");
@@ -197,6 +225,7 @@ void printHelp() {
   Serial.println("  X                        simulate reroute");
   Serial.println("  A                        simulate arrival");
   Serial.println("  C                        clear to ready");
+  Serial.println("  P 14:20 87               simulate phone clock and battery");
   Serial.println("  G                        calibration grid");
   Serial.println("  Q                        simulate disconnect");
 }

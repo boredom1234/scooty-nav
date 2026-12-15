@@ -76,6 +76,18 @@ The first OTA-capable build must be flashed once over USB with an OTA partition 
 `esp32:esp32:esp32s3:PartitionScheme=no_fs` (2 MB x 2 app slots). The default scheme has a single
 1.2 MB app slot and cannot receive an update.
 
+### A8 - Phone clock and battery on the HUD
+
+The display had no current time and the rider could not see the phone battery. The ESP32 has no
+wall-clock source, so a `0x09 PHONE_STATUS` frame carries the phone's local hour, minute and battery
+percentage. The phone sends it after `HELLO` and whenever either value changes, checked every five
+seconds. Unknown values use `0xFF`.
+
+The top strip now shows remaining duration in compact form, current time, battery and ETA. Duration
+and ETA anchor the edges, with the clock and battery centred between them. The strip is also shown
+while connected and ready, hidden when stale, and cleared on disconnect. Older firmware ignores the
+new optional frame; older apps simply do not send it.
+
 ## Decisions
 
 | Decision | Choice |

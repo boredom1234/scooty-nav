@@ -13,6 +13,7 @@ enum FrameType : uint8_t {
   kFramePing = 0x06,
   kFrameSettings = 0x07,
   kFrameOta = 0x08,
+  kFramePhoneStatus = 0x09,
 };
 
 constexpr uint8_t kFlagNavigating = 0x01;
@@ -29,6 +30,7 @@ constexpr size_t kMaxFrameLength = 192;
 constexpr uint32_t kUnknownDistance = 0xFFFFFFFF;
 constexpr uint16_t kUnknownMinutes = 0xFFFF;
 constexpr uint8_t kUnknownClock = 0xFF;
+constexpr uint8_t kUnknownBattery = 0xFF;
 
 struct NavFrame {
   uint8_t flags = 0;
@@ -43,6 +45,12 @@ struct TripFrame {
   uint32_t remainingMeters = kUnknownDistance;
   uint8_t etaHour = kUnknownClock;
   uint8_t etaMinute = kUnknownClock;
+};
+
+struct PhoneStatusFrame {
+  uint8_t hour = kUnknownClock;
+  uint8_t minute = kUnknownClock;
+  uint8_t batteryPercent = kUnknownBattery;
 };
 
 struct IconChunkFrame {
@@ -60,6 +68,7 @@ class FrameParser {
   FrameType type() const { return type_; }
   const NavFrame& nav() const { return nav_; }
   const TripFrame& trip() const { return trip_; }
+  const PhoneStatusFrame& phoneStatus() const { return phoneStatus_; }
   const IconChunkFrame& icon() const { return icon_; }
   uint8_t helloVersion() const { return helloVersion_; }
   const char* helloName() const { return helloName_; }
@@ -69,6 +78,7 @@ class FrameParser {
  private:
   bool parseNav(const uint8_t* data, size_t length);
   bool parseTrip(const uint8_t* data, size_t length);
+  bool parsePhoneStatus(const uint8_t* data, size_t length);
   bool parseIconChunk(const uint8_t* data, size_t length);
   bool parseHello(const uint8_t* data, size_t length);
   bool parseSettings(const uint8_t* data, size_t length);
@@ -77,6 +87,7 @@ class FrameParser {
   FrameType type_ = kFramePing;
   NavFrame nav_;
   TripFrame trip_;
+  PhoneStatusFrame phoneStatus_;
   IconChunkFrame icon_;
   uint8_t helloVersion_ = 0;
   char helloName_[kMaxPhoneNameLength + 1] = {0};

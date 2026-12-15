@@ -55,6 +55,18 @@ class ProtocolTest {
   }
 
   @Test
+  fun `phone status matches the golden frame`() {
+    val status = PhoneStatus(hour = 14, minute = 20, batteryPercent = 87)
+    assertEquals("09 0E 14 57", hex(Protocol.phoneStatus(status)))
+  }
+
+  @Test
+  fun `unknown phone battery uses the sentinel byte`() {
+    val status = PhoneStatus(hour = 14, minute = 20, batteryPercent = null)
+    assertEquals("09 0E 14 FF", hex(Protocol.phoneStatus(status)))
+  }
+
+  @Test
   fun `clear and ping are single byte frames`() {
     assertEquals("04", hex(Protocol.clear()))
     assertEquals("06", hex(Protocol.ping()))

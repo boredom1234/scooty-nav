@@ -6,12 +6,17 @@ import android.os.Looper
 import android.os.SystemClock
 import java.util.Calendar
 
-class NavBridge(private val link: BleLink, private val log: NavLog) {
+class NavBridge(
+  private val link: BleLink,
+  private val log: NavLog,
+  private val readPhoneStatus: () -> PhoneStatus
+) {
   private val handler = Handler(Looper.getMainLooper())
   private var latest: NavSnapshot? = null
   private var lastSignature: String? = null
   private var lastSentAt = 0L
   private var lastTripAt = 0L
+  private var lastPhoneStatus: PhoneStatus? = null
   private var sentIcon: HudIcon? = null
   private var flushScheduled = false
   private var timersRunning = false
@@ -32,6 +37,13 @@ class NavBridge(private val link: BleLink, private val log: NavLog) {
     }
   }
 
+  private val phoneStatusTask = object : Runnable {
+    override fun run() {
+      sendPhoneStatusIfChanged()
+      handler.postDelayed(this, PHONE_STATUS_INTERVAL_MS)
+    }
+  }
+
   fun onSnapshot(snapshot: NavSnapshot) {
     latest = snapshot
     scheduleFlush()
@@ -48,8 +60,10 @@ class NavBridge(private val link: BleLink, private val log: NavLog) {
     lastSignature = null
     sentIcon = null
     lastTripAt = 0
+    lastPhoneStatus = null
     link.write(Protocol.hello(Build.MODEL))
     link.write(Protocol.settings(displayFlipped, lightTheme))
+    sendPhoneStatusIfChanged()
     startTimers()
     log.info(TAG, "link connected, HELLO and SETTINGS sent")
   }
@@ -75,6 +89,7 @@ class NavBridge(private val link: BleLink, private val log: NavLog) {
   fun onLinkDisconnected() {
     stopTimers()
     lastSignature = null
+    lastPhoneStatus = null
     sentIcon = null
   }
 
@@ -83,12 +98,14 @@ class NavBridge(private val link: BleLink, private val log: NavLog) {
     timersRunning = true
     handler.postDelayed(pingTask, PING_INTERVAL_MS)
     handler.postDelayed(tripTask, TRIP_INTERVAL_MS)
+    handler.postDelayed(phoneStatusTask, PHONE_STATUS_INTERVAL_MS)
   }
 
   private fun stopTimers() {
     timersRunning = false
     handler.removeCallbacks(pingTask)
     handler.removeCallbacks(tripTask)
+    handler.removeCallbacks(phoneStatusTask)
   }
 
   private fun scheduleFlush() {
@@ -122,6 +139,14 @@ class NavBridge(private val link: BleLink, private val log: NavLog) {
     lastSignature = signature
     lastSentAt = SystemClock.elapsedRealtime()
     sendTripIfDue(snapshot)
+  }
+
+  private fun sendPhoneStatusIfChanged() {
+    if (link.state != LinkState.CONNECTED) return
+    val status = readPhoneStatus()
+    if (status == lastPhoneStatus) return
+    link.write(Protocol.phoneStatus(status))
+    lastPhoneStatus = status
   }
 
   private fun sendTripIfDue(snapshot: NavSnapshot) {
@@ -163,6 +188,7 @@ class NavBridge(private val link: BleLink, private val log: NavLog) {
     const val TAG = "bridge"
     const val SEND_INTERVAL_MS = 250L
     const val TRIP_INTERVAL_MS = 5_000L
+    const val PHONE_STATUS_INTERVAL_MS = 5_000L
     const val PING_INTERVAL_MS = 2_000L
     const val MAX_TRIP_MINUTES = 24 * 60
     const val MINUTES_PER_DAY = 24 * 60

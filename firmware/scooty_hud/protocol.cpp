@@ -28,6 +28,8 @@ bool FrameParser::parse(const uint8_t* data, size_t length) {
       return parseNav(data, length);
     case kFrameTrip:
       return parseTrip(data, length);
+    case kFramePhoneStatus:
+      return parsePhoneStatus(data, length);
     case kFrameIconChunk:
       return parseIconChunk(data, length);
     case kFrameHello:
@@ -78,6 +80,24 @@ bool FrameParser::parseTrip(const uint8_t* data, size_t length) {
   trip_.etaMinute = data[8];
 
   type_ = kFrameTrip;
+  return true;
+}
+
+bool FrameParser::parsePhoneStatus(const uint8_t* data, size_t length) {
+  if (length < 4) return false;
+
+  const uint8_t hour = data[1];
+  const uint8_t minute = data[2];
+  const uint8_t battery = data[3];
+  const bool clockUnknown = hour == kUnknownClock && minute == kUnknownClock;
+  const bool clockValid = hour <= 23 && minute <= 59;
+  const bool batteryValid = battery == kUnknownBattery || battery <= 100;
+  if ((!clockUnknown && !clockValid) || !batteryValid) return false;
+
+  phoneStatus_.hour = hour;
+  phoneStatus_.minute = minute;
+  phoneStatus_.batteryPercent = battery;
+  type_ = kFramePhoneStatus;
   return true;
 }
 

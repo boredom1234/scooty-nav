@@ -15,6 +15,7 @@ object Protocol {
   private const val TYPE_PING = 0x06
   private const val TYPE_SETTINGS = 0x07
   private const val TYPE_OTA = 0x08
+  private const val TYPE_PHONE_STATUS = 0x09
 
   private const val FLAG_NAVIGATING = 0x01
   private const val FLAG_REROUTING = 0x02
@@ -28,6 +29,7 @@ object Protocol {
   private const val UNKNOWN_REMAINING = 0xFFFFFFFFL
   private const val UNKNOWN_MINUTES = 0xFFFF
   private const val UNKNOWN_CLOCK = 0xFF
+  private const val UNKNOWN_PERCENT = 0xFF
 
   private const val MAX_STREET_BYTES = 60
   private const val MAX_DISTANCE_TEXT_BYTES = 10
@@ -100,6 +102,13 @@ object Protocol {
 
   fun ota(start: Boolean): ByteArray =
     byteArrayOf(TYPE_OTA.toByte(), (if (start) OTA_START else OTA_CANCEL).toByte())
+
+  fun phoneStatus(status: PhoneStatus): ByteArray = byteArrayOf(
+    TYPE_PHONE_STATUS.toByte(),
+    status.hour.toByte(),
+    status.minute.toByte(),
+    (status.batteryPercent ?: UNKNOWN_PERCENT).toByte()
+  )
 
   fun iconChunkSize(mtu: Int): Int = (mtu - 3 - 4).coerceAtLeast(MIN_CHUNK_BYTES)
 

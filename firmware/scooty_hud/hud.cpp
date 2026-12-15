@@ -15,6 +15,7 @@ namespace {
 constexpr int16_t kScreenWidth = 128;
 constexpr int16_t kPadding = 6;
 constexpr int16_t kBandWidth = kScreenWidth - 2 * kPadding;
+constexpr int16_t kFieldGap = 4;
 
 constexpr int16_t kTopY = 2;
 constexpr int16_t kTopHeight = 11;
@@ -81,6 +82,16 @@ int16_t centeredTop(Adafruit_GFX& gfx, const GFXfont* font, const char* text, in
   return (bandHeight - height) / 2;
 }
 
+void drawTopText(Adafruit_GFX& gfx, const char* text, int16_t x, uint16_t color) {
+  drawTextAt(gfx, nullptr, text, x, kTopY + centeredTop(gfx, nullptr, text, kTopHeight), color);
+}
+
+void appendField(char* destination, size_t capacity, const char* text) {
+  const size_t length = strlen(destination);
+  const char* separator = length > 0 ? "  " : "";
+  snprintf(destination + length, capacity - length, "%s%s", separator, text);
+}
+
 void splitDistance(const char* text, char* number, size_t numberSize, char* unit, size_t unitSize) {
   number[0] = '\0';
   unit[0] = '\0';
@@ -134,7 +145,11 @@ void Hud::begin() {
 void Hud::linkChanged(bool connected) {
   if (connected_ == connected) return;
   connected_ = connected;
-  if (!connected) hasNav_ = false;
+  if (!connected) {
+    hasNav_ = false;
+    trip_ = TripFrame();
+    clearPhoneStatus();
+  }
   fullRedraw_ = true;
 }
 
@@ -177,6 +192,18 @@ void Hud::applyTrip(const TripFrame& frame) {
   topDirty_ = true;
   topMarquee_.width = 0;
   markAlive(nowMs_);
+}
+
+void Hud::applyPhoneStatus(const PhoneStatusFrame& frame) {
+  markAlive(nowMs_);
+  if (frame.hour == phoneStatus_.hour &&
+      frame.minute == phoneStatus_.minute &&
+      frame.batteryPercent == phoneStatus_.batteryPercent) {
+    return;
+  }
+  phoneStatus_ = frame;
+  topDirty_ = true;
+  topMarquee_.width = 0;
 }
 
 void Hud::applyClear() {
@@ -261,7 +288,12 @@ void Hud::render() {
   if (iconDirty_) drawIcon();
   if (distanceDirty_) drawDistance();
   if (streetDirty_) drawStreet();
-  if (topDirty_) drawTopRow();
+  if (topDirty_ && showsTopRow()) drawTopRow();
+}
+
+bool Hud::showsTopRow() const {
+  return screen_ == Screen::Ready || screen_ == Screen::Navigating ||
+         screen_ == Screen::Rerouting || screen_ == Screen::Arrived;
 }
 
 Hud::Screen Hud::screenFor(uint32_t nowMs) const {
@@ -275,8 +307,14 @@ Hud::Screen Hud::screenFor(uint32_t nowMs) const {
 
 void Hud::setScreen(Screen screen) {
   if (screen_ == screen) return;
+  if (screen == Screen::Stale) clearPhoneStatus();
   screen_ = screen;
   fullRedraw_ = true;
+}
+
+void Hud::clearPhoneStatus() {
+  phoneStatus_ = PhoneStatusFrame();
+  topMarquee_.width = 0;
 }
 
 void Hud::drawFullScreen() {
@@ -285,10 +323,10 @@ void Hud::drawFullScreen() {
     drawIcon();
     drawDistance();
     drawStreet();
-    drawTopRow();
-    return;
+  } else {
+    drawIdleArt();
   }
-  drawIdleArt();
+  if (showsTopRow()) drawTopRow();
 }
 
 void Hud::resetMarquee(Marquee& marquee, uint16_t textWidth, uint32_t nowMs) {
@@ -327,55 +365,71 @@ void Hud::drawTopRow() {
   display_.setTextSize(1);
   display_.fillRect(0, kTopY, kScreenWidth, kTopHeight, palette().canvas);
 
-  char minutes[12] = {0};
-  char eta[10] = {0};
-  const bool hasMinutes = trip_.remainingMinutes != kUnknownMinutes;
-  const bool hasEta = trip_.etaHour != kUnknownClock;
-  if (!hasMinutes && !hasEta) {
+  const bool showTrip = screen_ != Screen::Ready;
+  const bool hasDuration = showTrip && trip_.remainingMinutes != kUnknownMinutes;
+  const bool hasEta = showTrip && trip_.etaHour != kUnknownClock && trip_.etaMinute != kUnknownClock;
+  const bool hasClock = phoneStatus_.hour != kUnknownClock && phoneStatus_.minute != kUnknownClock;
+  const bool hasBattery = phoneStatus_.batteryPercent != kUnknownBattery;
+  if (!hasDuration && !hasEta && !hasClock && !hasBattery) {
+    topMarquee_.width = 0;
     topDirty_ = false;
     return;
   }
 
-  if (hasMinutes) snprintf(minutes, sizeof(minutes), "%u min", trip_.remainingMinutes);
+  char duration[8] = {0};
+  char clock[8] = {0};
+  char battery[8] = {0};
+  char eta[8] = {0};
+  if (hasDuration) snprintf(duration, sizeof(duration), "%um", trip_.remainingMinutes);
+  if (hasClock) snprintf(clock, sizeof(clock), "%02u:%02u", phoneStatus_.hour, phoneStatus_.minute);
+  if (hasBattery) snprintf(battery, sizeof(battery), "%u%%", phoneStatus_.batteryPercent);
   if (hasEta) snprintf(eta, sizeof(eta), "%02u:%02u", trip_.etaHour, trip_.etaMinute);
 
-  const TextMetrics minutesMetrics = measureText(display_, nullptr, minutes);
-  const TextMetrics etaMetrics = measureText(display_, nullptr, eta);
-  const bool bothFit =
-      hasMinutes && hasEta &&
-      minutesMetrics.width + etaMetrics.width + kPadding * 2 + 12 <= kScreenWidth;
+  const int16_t durationWidth = hasDuration ? static_cast<int16_t>(measureText(display_, nullptr, duration).width) : 0;
+  const int16_t clockWidth = hasClock ? static_cast<int16_t>(measureText(display_, nullptr, clock).width) : 0;
+  const int16_t batteryWidth = hasBattery ? static_cast<int16_t>(measureText(display_, nullptr, battery).width) : 0;
+  const int16_t etaWidth = hasEta ? static_cast<int16_t>(measureText(display_, nullptr, eta).width) : 0;
+  const bool hasPhone = hasClock || hasBattery;
+  const int16_t phoneWidth =
+      (hasClock ? clockWidth : 0) +
+      (hasBattery ? batteryWidth + (hasClock ? kFieldGap : 0) : 0);
+  const int segmentCount = (hasDuration ? 1 : 0) + (hasPhone ? 1 : 0) + (hasEta ? 1 : 0);
+  const int16_t requiredWidth = static_cast<int16_t>(
+      durationWidth + phoneWidth + etaWidth + (segmentCount > 1 ? (segmentCount - 1) * kFieldGap : 0));
 
-  if (bothFit) {
-    drawTextAt(display_, nullptr, minutes, kPadding, kTopY + centeredTop(display_, nullptr, minutes, kTopHeight), palette().muted);
-    drawTextAt(
-        display_,
-        nullptr,
-        eta,
-        kScreenWidth - kPadding - static_cast<int16_t>(etaMetrics.width),
-        kTopY + centeredTop(display_, nullptr, eta, kTopHeight),
-        palette().muted);
-  } else {
-    char combined[28] = {0};
-    if (hasMinutes && hasEta) {
-      snprintf(combined, sizeof(combined), "%s  %s", minutes, eta);
-    } else if (hasMinutes) {
-      snprintf(combined, sizeof(combined), "%s", minutes);
-    } else {
-      snprintf(combined, sizeof(combined), "%s", eta);
+  if (requiredWidth <= kBandWidth) {
+    topMarquee_.width = 0;
+    if (hasDuration) drawTopText(display_, duration, kPadding, palette().muted);
+    if (hasEta) {
+      drawTopText(display_, eta, kScreenWidth - kPadding - etaWidth, palette().muted);
     }
-
-    const TextMetrics metrics = measureText(display_, nullptr, combined);
-    if (topMarquee_.width != metrics.width) resetMarquee(topMarquee_, metrics.width, nowMs_);
-    const int16_t x = kPadding - static_cast<int16_t>(topMarquee_.offset);
-    drawTextAt(
-        display_,
-        nullptr,
-        combined,
-        x,
-        kTopY + centeredTop(display_, nullptr, combined, kTopHeight),
-        palette().muted);
+    if (hasPhone) {
+      const int16_t leftBound = kPadding + (hasDuration ? durationWidth + kFieldGap : 0);
+      const int16_t rightBound = kScreenWidth - kPadding - (hasEta ? etaWidth + kFieldGap : 0);
+      int16_t x = leftBound + (rightBound - leftBound - phoneWidth) / 2;
+      if (hasClock) {
+        drawTopText(display_, clock, x, palette().body);
+        x += clockWidth + (hasBattery ? kFieldGap : 0);
+      }
+      if (hasBattery) drawTopText(display_, battery, x, palette().muted);
+    }
+    topDirty_ = false;
+    return;
   }
 
+  char combined[32] = {0};
+  if (hasDuration) appendField(combined, sizeof(combined), duration);
+  if (hasClock) appendField(combined, sizeof(combined), clock);
+  if (hasBattery) appendField(combined, sizeof(combined), battery);
+  if (hasEta) appendField(combined, sizeof(combined), eta);
+
+  const TextMetrics metrics = measureText(display_, nullptr, combined);
+  if (topMarquee_.width != metrics.width) resetMarquee(topMarquee_, metrics.width, nowMs_);
+  drawTopText(
+      display_,
+      combined,
+      kPadding - static_cast<int16_t>(topMarquee_.offset),
+      palette().muted);
   topDirty_ = false;
 }
 

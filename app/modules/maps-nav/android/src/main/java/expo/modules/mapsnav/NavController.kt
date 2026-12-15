@@ -17,7 +17,7 @@ object NavController {
     log = NavLog(appContext)
     prefs = Prefs(appContext)
     link = BleLink(appContext, log)
-    bridge = NavBridge(link, log)
+    bridge = NavBridge(link, log) { PhoneStatusReader.read(appContext) }
     bridge.displayFlipped = prefs.displayFlipped
     bridge.lightTheme = prefs.lightTheme
     link.listener = listener

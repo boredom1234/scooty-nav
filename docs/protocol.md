@@ -1,4 +1,4 @@
-﻿# Scooty Nav BLE Protocol v1.1
+﻿# Scooty Nav BLE Protocol v1.2
 
 Single source of truth for the phone to ESP32 wire format. Supersedes Â§6 of the build plan by adding
 `HELLO` and `PING` (see `PLAN.md`, amendment A1). Every frame defined in Â§6 keeps its exact bytes.
@@ -91,6 +91,18 @@ Starting OTA mode turns on the open `ScootyHUD-OTA` access point and a web uploa
 off after three minutes without activity, or on cancel. Navigation frames are ignored while OTA mode
 is active.
 
+### `0x09` PHONE_STATUS
+
+| Field | Type | Notes |
+| --- | --- | --- |
+| hour | u8 | local phone hour, 0 to 23; `0xFF` means unknown |
+| minute | u8 | local phone minute, 0 to 59; `0xFF` means unknown |
+| battery_percent | u8 | 0 to 100; `0xFF` means unknown |
+
+The phone sends this after `HELLO` and whenever the local hour, minute or battery percentage changes,
+checked every 5 s. Hour and minute are either both known or both unknown. Invalid values reject the
+whole frame. Older firmware ignores the frame.
+
 ## Rules
 
 - The firmware ignores malformed frames and never crashes.
@@ -134,6 +146,12 @@ OTA, start
 
 OTA, cancel
 08 00
+
+PHONE_STATUS, 14:20, 87%
+09 0E 14 57
+
+PHONE_STATUS, 14:20, battery unknown
+09 0E 14 FF
 ```
 
 ## Distance colours

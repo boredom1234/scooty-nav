@@ -36,6 +36,7 @@ class Hud {
   void linkChanged(bool connected);
   void applyNav(const NavFrame& frame);
   void applyTrip(const TripFrame& frame);
+  void applyPhoneStatus(const PhoneStatusFrame& frame);
   void applyClear();
   void applyIconChunk(const IconChunkFrame& chunk);
   void markAlive(uint32_t nowMs);
@@ -53,7 +54,9 @@ class Hud {
   enum class Screen { ConnectPhone, Ready, Navigating, Rerouting, Arrived, Stale };
 
   Screen screenFor(uint32_t nowMs) const;
+  bool showsTopRow() const;
   void setScreen(Screen screen);
+  void clearPhoneStatus();
   void drawFullScreen();
   void drawTopRow();
   void drawIdleArt();
@@ -87,6 +90,7 @@ class Hud {
 
   NavFrame nav_;
   TripFrame trip_;
+  PhoneStatusFrame phoneStatus_;
 
   uint8_t iconBits_[kIconBytes] = {0};
   uint8_t assemblingIconId_ = 0;

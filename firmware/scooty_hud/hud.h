@@ -37,6 +37,7 @@ class Hud {
   void applyNav(const NavFrame& frame);
   void applyTrip(const TripFrame& frame);
   void applyPhoneStatus(const PhoneStatusFrame& frame);
+  void applyCaller(const CallerFrame& frame);
   void applyClear();
   void applyIconChunk(const IconChunkFrame& chunk);
   void markAlive(uint32_t nowMs);
@@ -51,13 +52,17 @@ class Hud {
   bool flipped() const { return flipped_; }
 
  private:
-  enum class Screen { ConnectPhone, Ready, Navigating, Rerouting, Arrived, Stale };
+  enum class Screen { ConnectPhone, Ready, Navigating, Rerouting, Arrived, Stale, IncomingCall };
 
   Screen screenFor(uint32_t nowMs) const;
+  bool onGuidanceScreen() const;
   bool showsTopRow() const;
   void setScreen(Screen screen);
   void clearPhoneStatus();
+  void clearCaller();
   void drawFullScreen();
+  void drawCallerScreen();
+  void drawCallerName();
   void drawTopRow();
   void drawIdleArt();
   void drawIcon();
@@ -91,6 +96,11 @@ class Hud {
   NavFrame nav_;
   TripFrame trip_;
   PhoneStatusFrame phoneStatus_;
+  bool callerActive_ = false;
+  char callerName_[kMaxCallerNameLength + 1] = {0};
+  uint32_t callerStartedMs_ = 0;
+  Marquee callerMarquee_;
+  bool callerNameDirty_ = false;
 
   uint8_t iconBits_[kIconBytes] = {0};
   uint8_t assemblingIconId_ = 0;

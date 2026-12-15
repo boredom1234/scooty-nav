@@ -82,6 +82,9 @@ void applyFrame() {
     case scooty::kFramePhoneStatus:
       hud.applyPhoneStatus(parser.phoneStatus());
       break;
+    case scooty::kFrameCaller:
+      hud.applyCaller(parser.caller());
+      break;
     case scooty::kFrameIconChunk:
       hud.applyIconChunk(parser.icon());
       break;
@@ -159,6 +162,17 @@ void simulatePhoneStatus(uint8_t hour, uint8_t minute, uint8_t battery) {
   hud.applyPhoneStatus(status);
 }
 
+void simulateCaller(const char* name) {
+  scooty::CallerFrame caller;
+  if (name != nullptr) {
+    strncpy(caller.name, name, scooty::kMaxCallerNameLength);
+    caller.name[scooty::kMaxCallerNameLength] = '\0';
+  }
+
+  hud.linkChanged(true);
+  hud.applyCaller(caller);
+}
+
 void printHelp();
 
 uint8_t testIconFor(const char* direction) {
@@ -208,6 +222,10 @@ void runCommand(char* line) {
     }
     simulatePhoneStatus(hour, minute, battery);
     Serial.printf("simulated phone %02u:%02u %u%%\n", hour, minute, battery);
+  } else if (strcmp(command, "R") == 0) {
+    char* name = strtok(nullptr, "");
+    simulateCaller(name);
+    Serial.println(name != nullptr ? "simulated caller" : "cleared caller");
   } else if (strcmp(command, "G") == 0) {
     hud.showCalibration();
     Serial.println("calibration grid");
@@ -226,6 +244,7 @@ void printHelp() {
   Serial.println("  A                        simulate arrival");
   Serial.println("  C                        clear to ready");
   Serial.println("  P 14:20 87               simulate phone clock and battery");
+  Serial.println("  R Rahul                  simulate caller (no name clears)");
   Serial.println("  G                        calibration grid");
   Serial.println("  Q                        simulate disconnect");
 }

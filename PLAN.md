@@ -88,6 +88,18 @@ and ETA anchor the edges, with the clock and battery centred between them. The s
 while connected and ready, hidden when stale, and cleared on disconnect. Older firmware ignores the
 new optional frame; older apps simply do not send it.
 
+### A9 - Optional caller name on the HUD
+
+Riders wanted to see who is calling without looking at the phone, without making the feature
+mandatory. An app toggle enables caller alerts. The phone reads call notifications, resolves a
+notified number through contacts when possible, and uses `READ_PHONE_STATE` to end cellular calls.
+It sends the final ASCII label in a `0x0A CALLER` frame; an empty label clears it.
+
+While navigating, the HUD alternates three seconds of caller and three seconds of live navigation
+until the call stops. Outside active guidance the caller stays visible. The alert clears on
+answer, idle, notification removal, disconnect, disable, or a 60-second safety timeout. No caller
+data is logged.
+
 ## Decisions
 
 | Decision | Choice |

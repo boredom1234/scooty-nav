@@ -24,23 +24,33 @@ class MapsNavListenerService : NotificationListenerService() {
   override fun onListenerConnected() {
     super.onListenerConnected()
     handler.removeCallbacks(rebind)
-    runCatching { activeNotifications }.getOrNull()?.forEach { notification -> forward(notification) }
+    runCatching { activeNotifications }.getOrNull()?.forEach { notification ->
+      forward(notification)
+      NavController.onCallNotificationPosted(notification)
+    }
   }
 
   override fun onListenerDisconnected() {
     super.onListenerDisconnected()
+    NavController.onCallListenerDisconnected()
     handler.removeCallbacks(rebind)
     handler.postDelayed(rebind, REBIND_DELAY_MS)
   }
 
   override fun onNotificationPosted(sbn: StatusBarNotification) {
-    if (sbn.packageName != GOOGLE_MAPS_PACKAGE) return
-    if (prefs.captureEnabled) recorder.capture(sbn, "posted")
-    forward(sbn)
+    if (sbn.packageName == GOOGLE_MAPS_PACKAGE) {
+      if (prefs.captureEnabled) recorder.capture(sbn, "posted")
+      forward(sbn)
+      return
+    }
+    NavController.onCallNotificationPosted(sbn)
   }
 
   override fun onNotificationRemoved(sbn: StatusBarNotification) {
-    if (sbn.packageName != GOOGLE_MAPS_PACKAGE) return
+    if (sbn.packageName != GOOGLE_MAPS_PACKAGE) {
+      NavController.onCallNotificationRemoved(sbn)
+      return
+    }
     if (prefs.captureEnabled) recorder.capture(sbn, "removed")
     if (NavParser.isNavigationNotification(sbn)) NavController.onNavigationEnded()
   }

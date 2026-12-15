@@ -16,6 +16,7 @@ object Protocol {
   private const val TYPE_SETTINGS = 0x07
   private const val TYPE_OTA = 0x08
   private const val TYPE_PHONE_STATUS = 0x09
+  private const val TYPE_CALLER = 0x0A
 
   private const val FLAG_NAVIGATING = 0x01
   private const val FLAG_REROUTING = 0x02
@@ -34,6 +35,7 @@ object Protocol {
   private const val MAX_STREET_BYTES = 60
   private const val MAX_DISTANCE_TEXT_BYTES = 10
   private const val MAX_PHONE_NAME_BYTES = 20
+  private const val MAX_CALLER_NAME_BYTES = 60
   const val MIN_CHUNK_BYTES = 20
 
   fun hello(phoneName: String): ByteArray {
@@ -109,6 +111,16 @@ object Protocol {
     status.minute.toByte(),
     (status.batteryPercent ?: UNKNOWN_PERCENT).toByte()
   )
+
+  fun caller(name: String?): ByteArray {
+    if (name.isNullOrBlank()) return byteArrayOf(TYPE_CALLER.toByte(), 0)
+    val bytes = asciiBytes(name, MAX_CALLER_NAME_BYTES)
+    val frame = ByteArray(2 + bytes.size)
+    frame[0] = TYPE_CALLER.toByte()
+    frame[1] = bytes.size.toByte()
+    bytes.copyInto(frame, 2)
+    return frame
+  }
 
   fun iconChunkSize(mtu: Int): Int = (mtu - 3 - 4).coerceAtLeast(MIN_CHUNK_BYTES)
 

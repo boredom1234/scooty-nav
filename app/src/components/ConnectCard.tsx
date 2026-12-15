@@ -94,6 +94,11 @@ export function ConnectCard({ state, refresh }: Props) {
     await refresh();
   }
 
+  async function toggleCallerName(enabled: boolean) {
+    await MapsNav.setCallerNameEnabled(enabled);
+    await refresh();
+  }
+
   function confirmForget() {
     Alert.alert('Forget this HUD?', 'You will need to scan and connect again.', [
       { text: 'Cancel', style: 'cancel' },
@@ -193,6 +198,17 @@ export function ConnectCard({ state, refresh }: Props) {
 
       <ToggleRow label="Upside down" value={state.displayFlipped} onChange={toggleFlipped} />
       <ToggleRow label="Light display" value={state.lightTheme} onChange={toggleTheme} />
+      <ToggleRow label="Caller name" value={state.callerNameEnabled} onChange={toggleCallerName} />
+      {state.callerNameEnabled && !state.callerPermissions ? (
+        <View style={styles.block}>
+          <Text style={styles.body}>Allow Phone state and Contacts to show who is calling.</Text>
+          <Button
+            label="Allow caller access"
+            variant="secondary"
+            onPress={() => MapsNav.requestCallerPermissions()}
+          />
+        </View>
+      ) : null}
     </Card>
   );
 }

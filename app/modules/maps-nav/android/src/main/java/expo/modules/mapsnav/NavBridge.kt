@@ -17,6 +17,7 @@ class NavBridge(
   private var lastSentAt = 0L
   private var lastTripAt = 0L
   private var lastPhoneStatus: PhoneStatus? = null
+  private var currentCaller: String? = null
   private var sentIcon: HudIcon? = null
   private var flushScheduled = false
   private var timersRunning = false
@@ -64,6 +65,7 @@ class NavBridge(
     link.write(Protocol.hello(Build.MODEL))
     link.write(Protocol.settings(displayFlipped, lightTheme))
     sendPhoneStatusIfChanged()
+    currentCaller?.let { link.write(Protocol.caller(it)) }
     startTimers()
     log.info(TAG, "link connected, HELLO and SETTINGS sent")
   }
@@ -84,6 +86,12 @@ class NavBridge(
 
   fun sendOta(start: Boolean) {
     link.write(Protocol.ota(start))
+  }
+
+  fun setCaller(name: String?) {
+    if (name == currentCaller) return
+    currentCaller = name
+    if (link.state == LinkState.CONNECTED) link.write(Protocol.caller(name))
   }
 
   fun onLinkDisconnected() {

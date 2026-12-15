@@ -1,4 +1,4 @@
-﻿# Scooty Nav BLE Protocol v1.2
+﻿# Scooty Nav BLE Protocol v1.3
 
 Single source of truth for the phone to ESP32 wire format. Supersedes Â§6 of the build plan by adding
 `HELLO` and `PING` (see `PLAN.md`, amendment A1). Every frame defined in Â§6 keeps its exact bytes.
@@ -103,6 +103,18 @@ The phone sends this after `HELLO` and whenever the local hour, minute or batter
 checked every 5 s. Hour and minute are either both known or both unknown. Invalid values reject the
 whole frame. Older firmware ignores the frame.
 
+### `0x0A` CALLER
+
+| Field | Type | Notes |
+| --- | --- | --- |
+| name_len | u8 | 0 clears the caller alert; 1 to 60 shows a caller |
+| name | bytes | ASCII caller name or number |
+
+Sent only when caller display is enabled in the app. A notification update can replace the name; an
+empty name clears the alert. While navigating, the firmware shows the caller for three seconds and
+then the live navigation screen for three seconds. Without active guidance it keeps the caller
+visible until cleared. Older firmware ignores the frame.
+
 ## Rules
 
 - The firmware ignores malformed frames and never crashes.
@@ -152,6 +164,12 @@ PHONE_STATUS, 14:20, 87%
 
 PHONE_STATUS, 14:20, battery unknown
 09 0E 14 FF
+
+CALLER, "Rahul"
+0A 05 52 61 68 75 6C
+
+CALLER, clear
+0A 00
 ```
 
 ## Distance colours

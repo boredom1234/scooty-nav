@@ -1,6 +1,7 @@
 package expo.modules.mapsnav
 
 import android.content.Context
+import android.service.notification.StatusBarNotification
 
 object NavController {
   private var ready = false
@@ -8,6 +9,7 @@ object NavController {
   private lateinit var prefs: Prefs
   private lateinit var link: BleLink
   private lateinit var bridge: NavBridge
+  private lateinit var callAlerts: CallAlerts
   private var lastPayload: Map<String, Any?>? = null
 
   @Synchronized
@@ -20,6 +22,8 @@ object NavController {
     bridge = NavBridge(link, log) { PhoneStatusReader.read(appContext) }
     bridge.displayFlipped = prefs.displayFlipped
     bridge.lightTheme = prefs.lightTheme
+    callAlerts = CallAlerts(appContext, bridge, log)
+    callAlerts.refresh()
     link.listener = listener
     ready = true
     log.info(TAG, "controller ready")
@@ -103,6 +107,33 @@ object NavController {
     if (!ready) return
     bridge.sendOta(enabled)
     log.info(TAG, "ota mode $enabled")
+  }
+
+  fun onCallNotificationPosted(sbn: StatusBarNotification) {
+    if (ready) callAlerts.onNotificationPosted(sbn)
+  }
+
+  fun onCallNotificationRemoved(sbn: StatusBarNotification) {
+    if (ready) callAlerts.onNotificationRemoved(sbn)
+  }
+
+  fun onCallListenerDisconnected() {
+    if (ready) callAlerts.onListenerDisconnected()
+  }
+
+  fun setCallerNameEnabled(enabled: Boolean) {
+    if (!ready) return
+    prefs.callerNameEnabled = enabled
+    callAlerts.refresh()
+    log.info(TAG, "caller name enabled $enabled")
+  }
+
+  fun callerNameEnabled(): Boolean = if (ready) prefs.callerNameEnabled else false
+
+  fun hasCallerPermissions(): Boolean = if (ready) callAlerts.hasPermissions() else false
+
+  fun refreshCallerAlerts() {
+    if (ready) callAlerts.refresh()
   }
 
   fun logs(): List<Map<String, Any>> = if (ready) log.snapshot() else emptyList()

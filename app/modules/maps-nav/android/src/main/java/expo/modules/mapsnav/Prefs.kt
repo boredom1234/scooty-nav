@@ -29,6 +29,10 @@ class Prefs(context: Context) {
     get() = prefs.getBoolean(KEY_LIGHT_THEME, false)
     set(value) = prefs.edit().putBoolean(KEY_LIGHT_THEME, value).apply()
 
+  var callerNameEnabled: Boolean
+    get() = prefs.getBoolean(KEY_CALLER_NAME_ENABLED, false)
+    set(value) = prefs.edit().putBoolean(KEY_CALLER_NAME_ENABLED, value).apply()
+
   private fun isDebuggable(): Boolean =
     (appContext.applicationInfo.flags and ApplicationInfo.FLAG_DEBUGGABLE) != 0
 
@@ -38,5 +42,6 @@ class Prefs(context: Context) {
     const val KEY_DEVICE_NAME = "deviceName"
     const val KEY_DISPLAY_FLIPPED = "displayFlipped"
     const val KEY_LIGHT_THEME = "lightTheme"
+    const val KEY_CALLER_NAME_ENABLED = "callerNameEnabled"
   }
 }

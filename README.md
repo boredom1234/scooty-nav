@@ -4,7 +4,8 @@ A handlebar display for Google Maps navigation.
 
 An Android app reads the live guidance from Google Maps and sends it over Bluetooth Low Energy to a
 small ESP32-S3 screen. The phone can stay in a pocket with the screen off; the display shows the next
-turn, the distance, the street name, the ETA, the current time and the phone battery.
+turn, the distance, the street name, the ETA, the current time and the phone battery. An optional
+caller screen shows who is calling while the phone rings.
 
 ```
 Google Maps notification
@@ -51,6 +52,9 @@ The panel is initialised with `INITR_BLACKTAB`.
   the setting is remembered by both the phone and the display.
 - The top strip shows the phone's current time and battery alongside the trip duration and ETA,
   including while connected and waiting for navigation. It clears when the link is stale or gone.
+- With **Caller name** enabled in the app, an incoming call shows the caller name or number. During
+  navigation it alternates three seconds of caller with three seconds of live guidance, so the route
+  stays visible. This optional feature asks for Phone state and Contacts permissions when enabled.
 - Anything wider than the screen scrolls instead of being cut off.
 - The display shows `NO PHONE`, `READY`, `REROUTING`, `ARRIVED` and `STALE` as its own states.
 
@@ -123,6 +127,7 @@ Serial commands, for testing without the phone:
 | `A` | arrived |
 | `C` | back to ready |
 | `P 14:20 87` | simulate phone clock and battery |
+| `R Rahul` | simulate caller; `R` alone clears |
 | `G` | calibration grid |
 | `Q` | simulate a disconnect |
 
@@ -132,7 +137,7 @@ Service `6c8f0001-7a5b-4c3d-9e21-5b1f0a7d4e10`, characteristic
 `6c8f0002-7a5b-4c3d-9e21-5b1f0a7d4e10`, device name `ScootyHUD`.
 
 Frame types: `NAV_STATE`, `TRIP`, `ICON_CHUNK`, `CLEAR`, `HELLO`, `PING`, `SETTINGS`, `OTA`,
-`PHONE_STATUS`. The full byte layout and golden frames are in
+`PHONE_STATUS`, `CALLER`. The full byte layout and golden frames are in
 [`docs/protocol.md`](docs/protocol.md).
 
 ## Diagnostics

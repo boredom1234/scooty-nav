@@ -37,6 +37,7 @@ class MapsNavModule : Module() {
 
     AsyncFunction("getSetupState") {
       NavController.initialize(context)
+      NavController.refreshCallerAlerts()
       mapOf(
         "notificationAccess" to hasNotificationAccess(),
         "batteryUnrestricted" to isBatteryUnrestricted(),
@@ -48,6 +49,8 @@ class MapsNavModule : Module() {
         "bluetoothEnabled" to NavController.isBluetoothEnabled(),
         "displayFlipped" to NavController.displayFlipped(),
         "lightTheme" to NavController.lightTheme(),
+        "callerNameEnabled" to NavController.callerNameEnabled(),
+        "callerPermissions" to NavController.hasCallerPermissions(),
         "linkState" to NavController.linkState(),
         "deviceAddress" to NavController.savedDeviceAddress(),
         "deviceName" to NavController.savedDeviceName()
@@ -74,6 +77,10 @@ class MapsNavModule : Module() {
 
     AsyncFunction("requestBluetoothPermissions") {
       requestBluetoothPermissions()
+    }
+
+    AsyncFunction("requestCallerPermissions") {
+      requestCallerPermissions()
     }
 
     AsyncFunction("openBluetoothSettings") {
@@ -124,6 +131,10 @@ class MapsNavModule : Module() {
       NavController.setLightTheme(light)
     }
 
+    AsyncFunction("setCallerNameEnabled") { enabled: Boolean ->
+      NavController.setCallerNameEnabled(enabled)
+    }
+
     AsyncFunction("setOtaMode") { enabled: Boolean ->
       NavController.setOtaMode(enabled)
     }
@@ -144,6 +155,19 @@ class MapsNavModule : Module() {
 
     activity.runOnUiThread {
       activity.requestPermissions(missing.toTypedArray(), BLUETOOTH_PERMISSION_REQUEST)
+    }
+    return false
+  }
+
+  private fun requestCallerPermissions(): Boolean {
+    if (NavController.hasCallerPermissions()) return true
+    val activity = appContext.currentActivity ?: return false
+    val missing = listOf(Manifest.permission.READ_PHONE_STATE, Manifest.permission.READ_CONTACTS)
+      .filter { permission -> context.checkSelfPermission(permission) != PackageManager.PERMISSION_GRANTED }
+    if (missing.isEmpty()) return true
+
+    activity.runOnUiThread {
+      activity.requestPermissions(missing.toTypedArray(), CALLER_PERMISSION_REQUEST)
     }
     return false
   }
@@ -173,5 +197,6 @@ class MapsNavModule : Module() {
 
   private companion object {
     const val BLUETOOTH_PERMISSION_REQUEST = 0x5C00
+    const val CALLER_PERMISSION_REQUEST = 0x5C01
   }
 }

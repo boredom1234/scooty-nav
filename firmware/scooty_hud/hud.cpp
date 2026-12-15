@@ -30,7 +30,13 @@ constexpr int16_t kDistanceHeight = 24;
 constexpr int16_t kStreetY = 140;
 constexpr int16_t kStreetHeight = 12;
 
+constexpr int16_t kCallerNameY = 58;
+constexpr int16_t kCallerNameHeight = 28;
+
 constexpr uint32_t kStaleAfterMs = 6000;
+constexpr uint32_t kCallerPhaseMs = 3000;
+constexpr uint32_t kCallerCycleMs = 6000;
+constexpr uint32_t kCallerMaxMs = 60000;
 constexpr uint32_t kMarqueeStepMs = 50;
 constexpr uint32_t kMarqueePauseMs = 1500;
 constexpr uint16_t kMarqueeGap = 24;
@@ -149,6 +155,7 @@ void Hud::linkChanged(bool connected) {
     hasNav_ = false;
     trip_ = TripFrame();
     clearPhoneStatus();
+    clearCaller();
   }
   fullRedraw_ = true;
 }
@@ -206,6 +213,25 @@ void Hud::applyPhoneStatus(const PhoneStatusFrame& frame) {
   topMarquee_.width = 0;
 }
 
+void Hud::applyCaller(const CallerFrame& frame) {
+  markAlive(nowMs_);
+  if (frame.name[0] == '\0') {
+    if (!callerActive_) return;
+    clearCaller();
+    fullRedraw_ = true;
+    return;
+  }
+  if (callerActive_ && strcmp(callerName_, frame.name) == 0) return;
+
+  strncpy(callerName_, frame.name, kMaxCallerNameLength);
+  callerName_[kMaxCallerNameLength] = '\0';
+  callerActive_ = true;
+  callerStartedMs_ = nowMs_;
+  callerMarquee_.width = 0;
+  callerNameDirty_ = false;
+  fullRedraw_ = true;
+}
+
 void Hud::applyClear() {
   calibration_ = false;
   hasNav_ = false;
@@ -260,11 +286,14 @@ void Hud::applyIconChunk(const IconChunkFrame& chunk) {
 void Hud::tick(uint32_t nowMs) {
   nowMs_ = nowMs;
   if (otaActive_) return;
+  if (callerActive_ && nowMs - callerStartedMs_ >= kCallerMaxMs) clearCaller();
   setScreen(screenFor(nowMs));
 
-  if (screen_ != Screen::Navigating && screen_ != Screen::Rerouting && screen_ != Screen::Arrived) {
+  if (screen_ == Screen::IncomingCall) {
+    if (advanceMarquee(callerMarquee_, nowMs, kBandWidth)) callerNameDirty_ = true;
     return;
   }
+  if (!onGuidanceScreen()) return;
   if (advanceMarquee(topMarquee_, nowMs, kBandWidth)) topDirty_ = true;
   if (advanceMarquee(distanceMarquee_, nowMs, kBandWidth)) distanceDirty_ = true;
   if (advanceMarquee(streetMarquee_, nowMs, kBandWidth)) streetDirty_ = true;
@@ -283,6 +312,12 @@ void Hud::render() {
     distanceDirty_ = false;
     streetDirty_ = false;
     topDirty_ = false;
+    callerNameDirty_ = false;
+    return;
+  }
+  if (screen_ == Screen::IncomingCall) {
+    if (topDirty_) drawTopRow();
+    if (callerNameDirty_) drawCallerName();
     return;
   }
   if (iconDirty_) drawIcon();
@@ -291,23 +326,44 @@ void Hud::render() {
   if (topDirty_ && showsTopRow()) drawTopRow();
 }
 
+bool Hud::onGuidanceScreen() const {
+  return screen_ == Screen::Navigating || screen_ == Screen::Rerouting ||
+         screen_ == Screen::Arrived;
+}
+
 bool Hud::showsTopRow() const {
-  return screen_ == Screen::Ready || screen_ == Screen::Navigating ||
-         screen_ == Screen::Rerouting || screen_ == Screen::Arrived;
+  return screen_ == Screen::Ready || onGuidanceScreen() ||
+         screen_ == Screen::IncomingCall;
 }
 
 Hud::Screen Hud::screenFor(uint32_t nowMs) const {
-  if (!connected_) return Screen::ConnectPhone;
-  if (hasNav_ && nowMs - lastFrameMs_ > kStaleAfterMs) return Screen::Stale;
-  if (!hasNav_) return Screen::Ready;
-  if (nav_.flags & kFlagArrived) return Screen::Arrived;
-  if (nav_.flags & kFlagRerouting) return Screen::Rerouting;
-  return Screen::Navigating;
+  Screen base = Screen::Ready;
+  if (!connected_) {
+    base = Screen::ConnectPhone;
+  } else if (hasNav_ && nowMs - lastFrameMs_ > kStaleAfterMs) {
+    base = Screen::Stale;
+  } else if (!hasNav_) {
+    base = Screen::Ready;
+  } else if (nav_.flags & kFlagArrived) {
+    base = Screen::Arrived;
+  } else if (nav_.flags & kFlagRerouting) {
+    base = Screen::Rerouting;
+  } else {
+    base = Screen::Navigating;
+  }
+
+  if (base == Screen::ConnectPhone || base == Screen::Stale || !callerActive_) return base;
+  const bool guidance = base == Screen::Navigating || base == Screen::Rerouting;
+  if (guidance && (nowMs - callerStartedMs_) % kCallerCycleMs >= kCallerPhaseMs) return base;
+  return Screen::IncomingCall;
 }
 
 void Hud::setScreen(Screen screen) {
   if (screen_ == screen) return;
-  if (screen == Screen::Stale) clearPhoneStatus();
+  if (screen == Screen::Stale) {
+    clearPhoneStatus();
+    clearCaller();
+  }
   screen_ = screen;
   fullRedraw_ = true;
 }
@@ -317,9 +373,18 @@ void Hud::clearPhoneStatus() {
   topMarquee_.width = 0;
 }
 
+void Hud::clearCaller() {
+  callerActive_ = false;
+  callerName_[0] = '\0';
+  callerMarquee_.width = 0;
+  callerNameDirty_ = false;
+}
+
 void Hud::drawFullScreen() {
   display_.fillScreen(palette().canvas);
-  if (screen_ == Screen::Navigating || screen_ == Screen::Rerouting || screen_ == Screen::Arrived) {
+  if (screen_ == Screen::IncomingCall) {
+    drawCallerScreen();
+  } else if (onGuidanceScreen()) {
     drawIcon();
     drawDistance();
     drawStreet();
@@ -365,7 +430,7 @@ void Hud::drawTopRow() {
   display_.setTextSize(1);
   display_.fillRect(0, kTopY, kScreenWidth, kTopHeight, palette().canvas);
 
-  const bool showTrip = screen_ != Screen::Ready;
+  const bool showTrip = onGuidanceScreen();
   const bool hasDuration = showTrip && trip_.remainingMinutes != kUnknownMinutes;
   const bool hasEta = showTrip && trip_.etaHour != kUnknownClock && trip_.etaMinute != kUnknownClock;
   const bool hasClock = phoneStatus_.hour != kUnknownClock && phoneStatus_.minute != kUnknownClock;
@@ -572,6 +637,34 @@ void Hud::drawStreet() {
   }
 
   streetDirty_ = false;
+}
+
+void Hud::drawCallerScreen() {
+  drawTextCentered(display_, &FreeSans9pt7b, "INCOMING CALL", 26, 16, palette().accent);
+  drawCallerName();
+  drawTextCentered(display_, nullptr, "answer on phone", 112, 12, palette().muted);
+}
+
+void Hud::drawCallerName() {
+  display_.fillRect(0, kCallerNameY, kScreenWidth, kCallerNameHeight, palette().canvas);
+  if (callerName_[0] == '\0') {
+    callerNameDirty_ = false;
+    return;
+  }
+
+  const TextMetrics metrics = measureText(display_, &FreeSansBold12pt7b, callerName_);
+  if (callerMarquee_.width != metrics.width) resetMarquee(callerMarquee_, metrics.width, nowMs_);
+  const bool scrolls = metrics.width > kBandWidth;
+  const int16_t x = scrolls ? kPadding - static_cast<int16_t>(callerMarquee_.offset)
+                            : (kScreenWidth - static_cast<int16_t>(metrics.width)) / 2;
+  drawTextAt(
+      display_,
+      &FreeSansBold12pt7b,
+      callerName_,
+      x,
+      kCallerNameY + (kCallerNameHeight - static_cast<int16_t>(metrics.height)) / 2,
+      palette().ink);
+  callerNameDirty_ = false;
 }
 
 void Hud::drawOta() {

@@ -30,6 +30,8 @@ bool FrameParser::parse(const uint8_t* data, size_t length) {
       return parseTrip(data, length);
     case kFramePhoneStatus:
       return parsePhoneStatus(data, length);
+    case kFrameCaller:
+      return parseCaller(data, length);
     case kFrameIconChunk:
       return parseIconChunk(data, length);
     case kFrameHello:
@@ -98,6 +100,17 @@ bool FrameParser::parsePhoneStatus(const uint8_t* data, size_t length) {
   phoneStatus_.minute = minute;
   phoneStatus_.batteryPercent = battery;
   type_ = kFramePhoneStatus;
+  return true;
+}
+
+bool FrameParser::parseCaller(const uint8_t* data, size_t length) {
+  if (length < 2) return false;
+
+  const size_t nameLength = data[1];
+  if (nameLength > kMaxCallerNameLength || 2 + nameLength > length) return false;
+
+  copyText(caller_.name, sizeof(caller_.name), data + 2, nameLength);
+  type_ = kFrameCaller;
   return true;
 }
 

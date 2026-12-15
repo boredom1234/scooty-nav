@@ -67,6 +67,27 @@ class ProtocolTest {
   }
 
   @Test
+  fun `caller matches the golden frame`() {
+    assertEquals("0A 05 52 61 68 75 6C", hex(Protocol.caller("Rahul")))
+  }
+
+  @Test
+  fun `missing caller clears the alert`() {
+    assertEquals("0A 00", hex(Protocol.caller(null)))
+    assertEquals("0A 00", hex(Protocol.caller("  ")))
+  }
+
+  @Test
+  fun `caller names are ASCII and bounded`() {
+    val frame = Protocol.caller("Rahul \u0930\u093e\u0939\u0941\u0932 " + "S".repeat(80))
+    val length = frame[1].toInt() and 0xFF
+    assertEquals(60, length)
+    assertEquals(62, frame.size)
+    val name = String(frame.copyOfRange(2, 2 + length), Charsets.US_ASCII)
+    assertTrue(name.startsWith("Rahul ?"))
+  }
+
+  @Test
   fun `clear and ping are single byte frames`() {
     assertEquals("04", hex(Protocol.clear()))
     assertEquals("06", hex(Protocol.ping()))

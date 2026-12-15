@@ -13,6 +13,8 @@ export type SetupState = {
   bluetoothEnabled: boolean;
   displayFlipped: boolean;
   lightTheme: boolean;
+  callerNameEnabled: boolean;
+  callerPermissions: boolean;
   linkState: LinkState;
   deviceAddress: string | null;
   deviceName: string | null;
@@ -69,6 +71,7 @@ type MapsNavApi = {
   openAppInfo(): Promise<void>;
   requestBatteryExemption(): Promise<void>;
   requestBluetoothPermissions(): Promise<boolean>;
+  requestCallerPermissions(): Promise<boolean>;
   openBluetoothSettings(): Promise<void>;
   setCapture(enabled: boolean): Promise<void>;
   exportCapture(): Promise<string>;
@@ -81,6 +84,7 @@ type MapsNavApi = {
   forgetDevice(): Promise<void>;
   setDisplayFlipped(flipped: boolean): Promise<void>;
   setLightTheme(light: boolean): Promise<void>;
+  setCallerNameEnabled(enabled: boolean): Promise<void>;
   setOtaMode(enabled: boolean): Promise<void>;
   sendTestFrame(kind: TestFrameKind): Promise<boolean>;
   addListener(event: 'onLinkState', listener: (payload: LinkStateEvent) => void): EventSubscription;
